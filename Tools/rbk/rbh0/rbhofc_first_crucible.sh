@@ -1,6 +1,7 @@
 #!/bin/bash
 #
 # Copyright 2026 Scale Invariant, Inc.
+# SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -33,17 +34,20 @@ rbho_first_crucible() {
   buc_doc_shown || return 0
 
   local -r z_moniker="ccyolo"
-  local -r z_sentry_vessel="rbev-sentry-deb-tether"
-  local -r z_bottle_vessel="rbev-bottle-ccyolo"
-  local -r z_nameplate_file="${RBCC_moorings_dir}/${z_moniker}/${RBCC_rbrn_file}"
+  local -r z_sentry_vessel="rbev_sentry_deb_tether"
+  local -r z_bottle_vessel="rbev_bottle_ccyolo"
+  local -r z_nameplate_file="${RBCC_moorings_dir}/${RBCC_nameplate_sprue}${z_moniker}/${RBCC_rbrn_file}"
   local -r z_ssh_tabtarget="tt/rbw-cS.SshTo.${z_moniker}.sh"
 
-  buyy_cmd_yawp "${z_ssh_tabtarget}";     local -r z_cmd_ssh="${z_buym_yelp}"
+  buym_cmd_yawp "${z_ssh_tabtarget}";     local -r z_cmd_ssh="${z_buym_yelp}"
 
   local -r z_test_domain="www.internic.net"
+  local -r z_blocked_address="1.1.1.1"
 
   local z_has_docker=0
-  command -v docker >/dev/null 2>&1 && z_has_docker=1
+  if command -v docker >/dev/null; then
+    z_has_docker=1
+  fi
 
   buh_section "Start a ${RBYC_CRUCIBLE} Using Local Builds"
   buh_e
@@ -84,9 +88,18 @@ rbho_first_crucible() {
   buh_e
   buh_line "   ${z_cmd_ssh}"
   buh_e
-  buh_line "You land as the claude user in ~/workspace, which contains"
-  buh_line "a small sample project. Run Claude Code:"
+  buh_line "Only this workstation can reach that SSH port, and anyone signed"
+  buh_line "in here gets in with no password asked. Another machine reaches it"
+  buh_line "only through an SSH tunnel to this workstation."
   buh_e
+  buh_line "You land in the claude user's home, /home/claude. Your prompt may"
+  buh_line "name the user node: the ${RBYC_BOTTLE} gives claude your workstation's"
+  buh_line "user number, and the base image's node user can hold the same one."
+  buh_e
+  buh_line "The small sample project is in workspace, beneath that home. Move"
+  buh_line "there and run Claude Code:"
+  buh_e
+  buh_code "   cd workspace"
   buh_code "   claude"
   buh_e
   buh_line "Claude Code will prompt you to authenticate. It opens a URL —"
@@ -94,9 +107,10 @@ rbho_first_crucible() {
   buh_line "subscription, and paste the code back into the terminal."
   buh_e
   buh_warn "The ${RBYC_CCYOLO} ${RBYC_BOTTLE} pins Claude Code to a specific version."
-  buh_line "Versions after v2.1.89 have a regression where paste does not"
-  buh_line "work in the OAuth input prompt through SSH or docker exec"
-  buh_line "(github.com/anthropics/claude-code/issues/47745). If you"
+  buh_line "The pinned version was tried by hand, pasting the OAuth code"
+  buh_line "through both SSH and docker exec. Versions v2.1.105 through"
+  buh_line "v2.1.107 broke paste in that prompt"
+  buh_line "(github.com/anthropics/claude-code/issues/47699). If you"
   buh_line "update the pin and paste stops working, type the code manually."
   buh_e
   buh_line "Once authenticated, Claude Code starts in full autonomy mode —"
@@ -141,18 +155,24 @@ rbho_first_crucible() {
   buh_line "   Expected: 403 (web app)"
   buh_e
   buh_code "   curl -s -o /dev/null -w '%{http_code}' http://${z_test_domain}"
-  buh_line "   Expected: 200 (test target on allowlist)"
+  buh_line "   Expected: any status but 000 (the test target on the allowlist"
+  buh_line "   answered; what it answers is the site's own, a redirect today)"
   buh_e
-  buh_code "   curl -s -o /dev/null -w '%{http_code}' --max-time 5 https://google.com"
-  buh_line "   Expected: 000 or timeout (blocked)"
+  buh_code "   curl -s -o /dev/null -w '%{http_code}' --max-time 5 https://google.com; echo \" exit \$?\""
+  buh_line "   Expected: 000 exit 6 (blocked: the name did not resolve)"
   buh_e
-  buh_code "   curl -s -o /dev/null -w '%{http_code}' --max-time 5 https://registry.npmjs.org"
-  buh_line "   Expected: 000 or timeout (blocked)"
+  buh_code "   curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://${z_blocked_address}; echo \" exit \$?\""
+  buh_line "   Expected: 000 exit 28 (blocked: no answer within the 5 seconds)"
   buh_e
   buh_line "The ${RBYC_SENTRY} enforces this with two layers:"
   buh_line "dnsmasq resolves only whitelisted domains; iptables drops"
   buh_line "packets to any IP not in the CIDR allowlist. Both layers"
   buh_line "must agree for traffic to pass."
+  buh_e
+  buh_line "The two blocked probes meet one layer each. google.com stops at"
+  buh_line "dnsmasq, its name never resolving, so curl exits 6. ${z_blocked_address}"
+  buh_line "is an address, needing no name, so it reaches iptables, which"
+  buh_line "drops it, and curl gives up waiting with exit 28."
   buh_e
   buh_line "${z_test_domain} is included in the ${RBYC_CCYOLO} ${RBYC_NAMEPLATE}"
   buh_line "specifically for this verification step — it proves the"
@@ -167,10 +187,10 @@ rbho_first_crucible() {
   buh_line "and you can run any ${RBYC_NAMEPLATE} — ${z_moniker} was just this"
   buh_line "session's example."
   buh_e
-  buyy_tt_yawp "${RBZ_CRUCIBLE_KLUDGE_BOTTLE}";          local -r z_tt_kludge="${z_buym_yelp}"
-  buyy_tt_yawp "${RBZ_CRUCIBLE_CHARGE}" "${z_moniker}";  local -r z_tt_charge="${z_buym_yelp}"
-  buyy_tt_yawp "${RBZ_CRUCIBLE_SSH}"    "${z_moniker}";  local -r z_tt_ssh="${z_buym_yelp}"
-  buyy_tt_yawp "${RBZ_CRUCIBLE_QUENCH}" "${z_moniker}";  local -r z_tt_quench="${z_buym_yelp}"
+  buym_tt_yawp "${RBZ_CRUCIBLE_KLUDGE_BOTTLE}";          local -r z_tt_kludge="${z_buym_yelp}"
+  buym_tt_yawp "${RBZ_CRUCIBLE_CHARGE}" "${z_moniker}";  local -r z_tt_charge="${z_buym_yelp}"
+  buym_tt_yawp "${RBZ_CRUCIBLE_SSH}"    "${z_moniker}";  local -r z_tt_ssh="${z_buym_yelp}"
+  buym_tt_yawp "${RBZ_CRUCIBLE_QUENCH}" "${z_moniker}";  local -r z_tt_quench="${z_buym_yelp}"
   buh_line "   ${RBYC_KLUDGE}   ${z_tt_kludge}    build the ${RBYC_BOTTLE} image, write ${RBYC_HALLMARK} into ${RBYC_NAMEPLATE}"
   buh_line "   ${RBYC_CHARGE}   ${z_tt_charge}    start the three containers from the ${RBYC_NAMEPLATE}"
   buh_line "   SSH      ${z_tt_ssh}     log into the ${RBYC_BOTTLE} for interactive work"

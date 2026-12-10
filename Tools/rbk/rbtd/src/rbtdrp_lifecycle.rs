@@ -1,4 +1,5 @@
 // Copyright 2026 Scale Invariant, Inc.
+// SPDX-License-Identifier: Apache-2.0
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -16,53 +17,71 @@
 //
 // RBTDRP — depot-lifecycle fixture for theurge release qualification
 //
-// The ephemeral depot: a full birth-to-death proof that stands up a fresh depot,
-// cycles its SAs, proves the live-unmake guard, and tears it down — the gauntlet's
-// create→destroy lifecycle test, run alongside the durable freehold-establish.
+// The ephemeral depot: a full birth-to-death proof that stands up a fresh
+// depot, drives the spec-named tripwire recovery (levy refused at its
+// inscription tail by the clean-tree gate — the depot live but un-inscribed —
+// then recovered standalone via rbw-rdi and confirmed via rbw-rdc), proves
+// the live-unmake guard, and tears it down — the gauntlet's create→destroy
+// lifecycle test, run alongside the durable freehold-establish (which carries
+// the clean full-levy proof).
 //
-// It shares the freehold scheme (rbtdrk_freehold) — one prefix family, one moniker
+// It shares the freehold scheme (rbtcgf_freehold) — one prefix family, one moniker
 // picker — with the durable fixtures; it does NOT carry its own. The picker's
 // `max + 1` always mints a moniker ABOVE the standing freehold's, so this fixture's
 // tear-down only reaches the fresh leasehold it minted, never the freehold (only
 // the deliberate, suiteless freehold-churn destroys that).
 //
-// Case 1 — the marshal-zero attestation gate — lives in the sibling rbtdrp_attest
-// module; the registry below composes it ahead of this arc's four cases.
+// Case 1 — the marshal-zero attestation gate — lives in the sibling rbtcga_attest
+// module; the registry below composes it ahead of this arc's five cases.
 
 use std::path::Path;
 
-use crate::case;
-use crate::rbtdrb_probe::{rbtdrb_assert, rbtdrb_Probe};
-use crate::rbtdrc_crucible::rbtdrc_with_ctx;
-use crate::rbtdre_engine::{rbtdre_Case, rbtdre_Disposition, rbtdre_Fixture, rbtdre_Tariff, rbtdre_Verdict};
-use crate::rbtdri_invocation::{
-    rbtdri_Context,
-    RBTDRI_BURE_CONFIRM_KEY,
-    RBTDRI_BURE_CONFIRM_SKIP,
+use crate::rbtccc_crucible::rbtccc_with_ctx;
+use crate::rbtccp_probe::{
+    rbtccp_Probe,
+    rbtccp_assert, //
 };
-use crate::rbtdgc_consts::{
-    RBTDGC_LEVY_DEPOT,
-    RBTDGC_LIST_DEPOT,
-    RBTDGC_RBRD_FILE,
-    RBTDGC_UNMAKE_DEPOT,
+use crate::rbtcee_case;
+use crate::rbtcee_engine::{
+    rbtcee_Case,
+    rbtcee_Disposition,
+    rbtcee_Fixture,
+    rbtcee_RegimeFile,
+    rbtcee_Tariff,
+    rbtcee_Verdict,
+    rbtcee_commit_regime, //
 };
-use crate::rbtdrm_manifest::RBTDRM_FIXTURE_DEPOT_LIFECYCLE;
-use crate::rbtdrp_attest::rbtdrp_marshal_zero_attestation;
-use crate::rbtdrk_freehold::{
-    rbtdrk_burs_tincture,
-    rbtdrk_cloud_prefix_subdir,
-    rbtdrk_compose_project_id,
-    rbtdrk_crosscheck_project_id,
-    rbtdrk_family_stem,
-    rbtdrk_install_depot_moniker,
-    rbtdrk_install_freehold_prefixes,
-    rbtdrk_invoke_logged,
-    rbtdrk_pick_next_moniker,
-    rbtdrk_read_env_value,
-    rbtdrk_unmake_preamble,
-    rbtdrk_UnmakeSpec,
-    RBTDRK_FIELD_RBRD_CLOUD_PREFIX,
-    RBTDRK_FIELD_RBRD_DEPOT_MONIKER,
+use crate::rbtcei_invocation::{
+    rbtcei_Context,
+    RBTCEI_BURE_CONFIRM_KEY,
+    RBTCEI_BURE_CONFIRM_SKIP, //
+};
+use crate::rbtcem_manifest::RBTCEM_FIXTURE_DEPOT_LIFECYCLE;
+use crate::rbtcga_attest::rbtcga_marshal_zero_attestation;
+use crate::rbtcgf_freehold::{
+    rbtcgf_UnmakeSpec,
+    rbtcgf_burs_tincture,
+    rbtcgf_cloud_prefix_subdir,
+    rbtcgf_compose_project_id,
+    rbtcgf_crosscheck_project_id,
+    rbtcgf_family_stem,
+    rbtcgf_install_depot_moniker,
+    rbtcgf_install_freehold_prefixes,
+    rbtcgf_invoke_logged,
+    rbtcgf_pick_next_moniker,
+    rbtcgf_read_env_value,
+    rbtcgf_unmake_preamble,
+    RBTCGF_FIELD_RBRD_CLOUD_PREFIX,
+    RBTCGF_FIELD_RBRD_DEPOT_MONIKER, //
+};
+use crate::rbtgeb_breviary::RBTGEB_BUSX_CLEAN_DENTIL;
+use crate::rbtgec_consts::{
+    RBTGEC_COLLATE_DEPOT,
+    RBTGEC_INCUSE_DEPOT,
+    RBTGEC_LEVY_DEPOT,
+    RBTGEC_LIST_DEPOT,
+    RBTGEC_RBRD_FILE,
+    RBTGEC_UNMAKE_DEPOT, //
 };
 
 /// Placeholder moniker installed by tear_down before invoking rbw-dU. With the
@@ -71,41 +90,53 @@ use crate::rbtdrk_freehold::{
 /// value outside the family stem makes RBDC compose to a different value so the
 /// guard lets the unmake through. Marshal-zero is the recovery between runs and
 /// blanks the field anyway.
-const RBTDRP_TEAR_DOWN_PLACEHOLDER_MONIKER: &str = "torndown";
+const RBTCGL_TEAR_DOWN_PLACEHOLDER_MONIKER: &str = "torndown";
 
 /// `DELETE_REQUESTED` lifecycle state — appears in `rbgp_depot_list` output
 /// after a soft-delete, used by tear-down to relax the post-unmake assertion.
-const RBTDRP_DELETE_REQUESTED: &str = "DELETE_REQUESTED";
+const RBTCGL_DELETE_REQUESTED: &str = "DELETE_REQUESTED";
+
+/// Probe line appended to rbrd.env (uncommitted) between moniker install and
+/// levy — the deliberate dirty-tracked-tree state that makes levy's tripwire
+/// inscription refuse with the clean-tree band while the depot stands.
+/// Committed by the tripwire-recover case, and stripped and committed away by
+/// the tear-down case. Marshal-zero passes comment lines through, so a run that
+/// stops before tear-down leaves the line committed.
+const RBTCGL_TRIPWIRE_PROBE_LINE: &str = "# rbtdrp tripwire-recovery probe";
 
 // ── Probe ────────────────────────────────────────────────────
 //
-// rbtdrb_Probe.check is `fn() -> Result<(), String>` with no parameters,
+// rbtccp_Probe.check is `fn() -> Result<(), String>` with no parameters,
 // so the probe reads the project root from current_dir() — theurge always
 // launches from the project root.
 
 /// Live-disqualify case probe: depot levied (RBRD_CLOUD_PREFIX +
 /// RBRD_DEPOT_MONIKER both non-blank, RBDC kindle composes a non-empty
 /// project_id). Established by the stand-up case.
-fn rbtdrp_probe_depot_levied() -> Result<(), String> {
-    let root = std::env::current_dir()
-        .map_err(|e| format!("cannot resolve project root: {}", e))?;
-    let rbrd = root.join(RBTDGC_RBRD_FILE);
+fn rbtcgl_probe_depot_levied() -> Result<(), String> {
+    let root = std::env::current_dir().map_err(|e| {
+        format!(
+            "cannot resolve project root: {}",
+            e, //
+        )
+    })?;
+    let rbrd = root.join(RBTGEC_RBRD_FILE);
 
-    let cloud = rbtdrk_read_env_value(&rbrd, RBTDRK_FIELD_RBRD_CLOUD_PREFIX).unwrap_or_default();
+    let cloud = rbtcgf_read_env_value(&rbrd, RBTCGF_FIELD_RBRD_CLOUD_PREFIX).unwrap_or_default();
     if cloud.is_empty() {
         return Err(format!(
             "{} blank in {} — freehold prefixes not installed",
-            RBTDRK_FIELD_RBRD_CLOUD_PREFIX,
-            rbrd.display()
+            RBTCGF_FIELD_RBRD_CLOUD_PREFIX,
+            rbrd.display(), //
         ));
     }
 
-    let moniker = rbtdrk_read_env_value(&rbrd, RBTDRK_FIELD_RBRD_DEPOT_MONIKER).unwrap_or_default();
+    let moniker = rbtcgf_read_env_value(&rbrd, RBTCGF_FIELD_RBRD_DEPOT_MONIKER).unwrap_or_default();
     if moniker.is_empty() {
         return Err(format!(
             "{} blank in {} — depot stand-up did not run",
-            RBTDRK_FIELD_RBRD_DEPOT_MONIKER,
-            rbrd.display()
+            RBTCGF_FIELD_RBRD_DEPOT_MONIKER,
+            rbrd.display(), //
         ));
     }
 
@@ -114,206 +145,415 @@ fn rbtdrp_probe_depot_levied() -> Result<(), String> {
 
 // ── Case 2: depot stand-up ───────────────────────────────────
 
-/// Case 2 — depot stand-up. Installs freehold prefixes, picks the next free
-/// moniker in the freehold family, levies the depot, re-lists to refresh
-/// facts, reads project_id from the `<moniker>.depot-project` fact file, and
-/// cross-checks it against the RBDC compose derivation. The moniker survives
-/// in rbrd.env for the SA-cycle and tear-down cases.
-fn rbtdrp_depot_stand_up(dir: &Path) -> rbtdre_Verdict {
-    rbtdrc_with_ctx(|ctx| rbtdrp_depot_stand_up_impl(ctx, dir))
+/// Append the tripwire probe line to rbrd.env, uncommitted — the deliberate
+/// dirty-tracked-tree state that drives levy's inscription refusal.
+pub(crate) fn zrbtcgl_append_tripwire_probe(rbrd: &Path) -> Result<(), String> {
+    let mut content = std::fs::read_to_string(rbrd).map_err(|e| {
+        format!(
+            "read {}: {}",
+            rbrd.display(),
+            e, //
+        )
+    })?;
+    if !content.ends_with('\n') {
+        content.push('\n');
+    }
+    content.push_str(RBTCGL_TRIPWIRE_PROBE_LINE);
+    content.push('\n');
+    std::fs::write(rbrd, content).map_err(|e| {
+        format!(
+            "write {}: {}",
+            rbrd.display(),
+            e, //
+        )
+    })
 }
 
-fn rbtdrp_depot_stand_up_impl(ctx: &mut rbtdri_Context, dir: &Path) -> rbtdre_Verdict {
-    let root = ctx.project_root().to_path_buf();
+/// Case 2 — depot stand-up, refused at the tripwire tail. Installs freehold
+/// prefixes, picks the next free moniker in the freehold family, appends the
+/// uncommitted probe line to rbrd.env, and levies: every provisioning step
+/// lands, then the tripwire inscription — the levy tail behind the
+/// clean-tree gate — refuses with the clean-tree band, leaving the depot in
+/// the spec-named "live but un-inscribed" state the recovery arc finishes.
+/// Re-lists to refresh facts, reads project_id from the
+/// `<moniker>.depot-project` fact file, and cross-checks it against the RBDC
+/// compose derivation. The moniker survives in rbrd.env for the later cases.
+fn rbtcgl_depot_stand_up(dir: &Path) -> rbtcee_Verdict {
+    rbtccc_with_ctx(|ctx| zrbtcgl_depot_stand_up_impl(ctx, dir))
+}
 
-    if let Err(e) = rbtdrk_install_freehold_prefixes(&root) {
-        return rbtdre_Verdict::Fail(format!("install freehold prefixes: {}", e));
+fn zrbtcgl_depot_stand_up_impl(ctx: &mut rbtcei_Context, dir: &Path) -> rbtcee_Verdict {
+    let root = ctx.rbtcei_project_root().to_path_buf();
+
+    if let Err(e) = rbtcgf_install_freehold_prefixes(&root) {
+        return rbtcee_Verdict::Fail(format!(
+            "install freehold prefixes: {}",
+            e, //
+        ));
     }
 
-    let list_pre = match rbtdrk_invoke_logged(
-        ctx,
-        RBTDGC_LIST_DEPOT,
-        &[],
-        &[],
-        dir,
-        "list-pre",
-    ) {
+    let list_pre = match rbtcgf_invoke_logged(ctx, RBTGEC_LIST_DEPOT, &[], &[], dir, "list-pre") {
         Ok(r) => r,
-        Err(e) => return rbtdre_Verdict::Fail(format!("depot list (pre-levy): {}", e)),
+        Err(e) => {
+            return rbtcee_Verdict::Fail(format!(
+                "depot list (pre-levy): {}",
+                e, //
+            ));
+        }
     };
     if list_pre.exit_code != 0 {
-        return rbtdre_Verdict::Fail(format!(
+        return rbtcee_Verdict::Fail(format!(
             "depot list (pre-levy) exit {}\n{}",
-            list_pre.exit_code, list_pre.stderr
+            list_pre.exit_code,
+            list_pre.stderr, //
         ));
     }
 
-    let tincture = match rbtdrk_burs_tincture() {
+    let tincture = match rbtcgf_burs_tincture() {
         Ok(t) => t,
-        Err(e) => return rbtdre_Verdict::Fail(format!("read BURS_TINCTURE: {}", e)),
+        Err(e) => {
+            return rbtcee_Verdict::Fail(format!(
+                "read BURS_TINCTURE: {}",
+                e, //
+            ));
+        }
     };
-    let family_stem = rbtdrk_family_stem(&tincture);
-    let moniker = match rbtdrk_pick_next_moniker(&list_pre, &root, &family_stem) {
+    let family_stem = rbtcgf_family_stem(&tincture);
+    let moniker = match rbtcgf_pick_next_moniker(&list_pre, &root, &family_stem) {
         Ok(m) => m,
-        Err(e) => return rbtdre_Verdict::Fail(format!("pick next moniker: {}", e)),
+        Err(e) => {
+            return rbtcee_Verdict::Fail(format!(
+                "pick next moniker: {}",
+                e, //
+            ));
+        }
     };
-    if let Err(e) = rbtdrk_install_depot_moniker(&root, &moniker) {
-        return rbtdre_Verdict::Fail(format!("install depot moniker: {}", e));
-    }
-
-    let levy = match rbtdrk_invoke_logged(
-        ctx,
-        RBTDGC_LEVY_DEPOT,
-        &[],
-        &[],
-        dir,
-        "levy",
-    ) {
-        Ok(r) => r,
-        Err(e) => return rbtdre_Verdict::Fail(format!("depot levy: {}", e)),
-    };
-    if levy.exit_code != 0 {
-        return rbtdre_Verdict::Fail(format!(
-            "depot levy exit {}\n{}",
-            levy.exit_code, levy.stderr
+    if let Err(e) = rbtcgf_install_depot_moniker(&root, &moniker) {
+        return rbtcee_Verdict::Fail(format!(
+            "install depot moniker: {}",
+            e, //
         ));
     }
 
-    let list_present = match rbtdrk_invoke_logged(
-        ctx,
-        RBTDGC_LIST_DEPOT,
-        &[],
-        &[],
-        dir,
-        "list-present",
-    ) {
+    if let Err(e) = zrbtcgl_append_tripwire_probe(&root.join(RBTGEC_RBRD_FILE)) {
+        return rbtcee_Verdict::Fail(format!(
+            "append tripwire probe: {}",
+            e, //
+        ));
+    }
+
+    let levy = match rbtcgf_invoke_logged(ctx, RBTGEC_LEVY_DEPOT, &[], &[], dir, "levy") {
         Ok(r) => r,
-        Err(e) => return rbtdre_Verdict::Fail(format!("depot list (after levy): {}", e)),
+        Err(e) => {
+            return rbtcee_Verdict::Fail(format!(
+                "depot levy: {}",
+                e, //
+            ));
+        }
     };
+    if levy.exit_code != RBTGEB_BUSX_CLEAN_DENTIL {
+        return rbtcee_Verdict::Fail(format!(
+            "depot levy exit {} — expected the clean-tree band {} from the \
+             tripwire inscription refusal at the levy tail\n{}",
+            levy.exit_code,
+            RBTGEB_BUSX_CLEAN_DENTIL,
+            levy.stderr, //
+        ));
+    }
+
+    let list_present =
+        match rbtcgf_invoke_logged(ctx, RBTGEC_LIST_DEPOT, &[], &[], dir, "list-present") {
+            Ok(r) => r,
+            Err(e) => {
+                return rbtcee_Verdict::Fail(format!(
+                    "depot list (after levy): {}",
+                    e, //
+                ));
+            }
+        };
     if list_present.exit_code != 0 {
-        return rbtdre_Verdict::Fail(format!(
+        return rbtcee_Verdict::Fail(format!(
             "depot list (after levy) exit {}\n{}",
-            list_present.exit_code, list_present.stderr
+            list_present.exit_code,
+            list_present.stderr, //
         ));
     }
 
-    let prefix_dir = match rbtdrk_cloud_prefix_subdir(&root) {
+    let prefix_dir = match rbtcgf_cloud_prefix_subdir(&root) {
         Ok(p) => p,
-        Err(e) => return rbtdre_Verdict::Fail(format!("resolve cloud_prefix subdir: {}", e)),
+        Err(e) => {
+            return rbtcee_Verdict::Fail(format!(
+                "resolve cloud_prefix subdir: {}",
+                e, //
+            ));
+        }
     };
     if let Some(verdict) =
-        rbtdrk_crosscheck_project_id(&root, &list_present, &prefix_dir, &moniker, dir)
+        rbtcgf_crosscheck_project_id(&root, &list_present, &prefix_dir, &moniker, dir)
     {
         return verdict;
     }
 
-    rbtdre_Verdict::Pass
+    rbtcee_Verdict::Pass
 }
 
-// ── Case 4: live-disqualify refusal ──────────────────────────
+// ── Cases 3-4: tripwire recovery arc ─────────────────────────
+
+/// Case 3 — tripwire recover. Pre-condition: stand-up left the depot live but
+/// un-inscribed (the levy-tail refusal) with the probe line uncommitted.
+/// Commits the probe line — the "after committing" step the depot-levy spec
+/// prescribes — then invokes the standalone recovery entry (rbw-rdi,
+/// payor-credentialed, no positional token) and expects a clean inscription.
+fn rbtcgl_tripwire_recover(dir: &Path) -> rbtcee_Verdict {
+    let probe = rbtccp_Probe {
+        name: "depot levied (RBRD_CLOUD_PREFIX + RBRD_DEPOT_MONIKER set)",
+        check: rbtcgl_probe_depot_levied,
+        remediation: "rerun the stand-up case (rbtcgl_depot_stand_up) before this case",
+    };
+    if let Err(v) = rbtccp_assert(&probe) {
+        return v;
+    }
+    rbtccc_with_ctx(|ctx| zrbtcgl_tripwire_recover_impl(ctx, dir))
+}
+
+fn zrbtcgl_tripwire_recover_impl(ctx: &mut rbtcei_Context, dir: &Path) -> rbtcee_Verdict {
+    let root = ctx.rbtcei_project_root().to_path_buf();
+
+    if let Err(e) = rbtcee_commit_regime(
+        &root,
+        &[rbtcee_RegimeFile::Rbrd],
+        "depot-lifecycle: commit tripwire probe line before standalone inscription",
+    ) {
+        return rbtcee_Verdict::Fail(format!(
+            "commit tripwire probe: {}",
+            e, //
+        ));
+    }
+
+    let inscribe = match rbtcgf_invoke_logged(ctx, RBTGEC_INCUSE_DEPOT, &[], &[], dir, "incuse") {
+        Ok(r) => r,
+        Err(e) => {
+            return rbtcee_Verdict::Fail(format!(
+                "tripwire inscribe: {}",
+                e, //
+            ));
+        }
+    };
+    if inscribe.exit_code != 0 {
+        return rbtcee_Verdict::Fail(format!(
+            "tripwire inscribe exit {}\n{}",
+            inscribe.exit_code,
+            inscribe.stderr, //
+        ));
+    }
+
+    rbtcee_Verdict::Pass
+}
+
+/// Case 4 — tripwire confirm. The standalone check (rbw-rdc,
+/// payor-credentialed, no positional token) pulls the just-inscribed tripwire
+/// and byte-compares it against the local rbrd.env — the recover→confirm
+/// ceremony's proof leg.
+fn rbtcgl_tripwire_confirm(dir: &Path) -> rbtcee_Verdict {
+    let probe = rbtccp_Probe {
+        name: "depot levied (RBRD_CLOUD_PREFIX + RBRD_DEPOT_MONIKER set)",
+        check: rbtcgl_probe_depot_levied,
+        remediation: "rerun the stand-up case (rbtcgl_depot_stand_up) before this case",
+    };
+    if let Err(v) = rbtccp_assert(&probe) {
+        return v;
+    }
+    rbtccc_with_ctx(|ctx| zrbtcgl_tripwire_confirm_impl(ctx, dir))
+}
+
+fn zrbtcgl_tripwire_confirm_impl(ctx: &mut rbtcei_Context, dir: &Path) -> rbtcee_Verdict {
+    let check = match rbtcgf_invoke_logged(ctx, RBTGEC_COLLATE_DEPOT, &[], &[], dir, "collate") {
+        Ok(r) => r,
+        Err(e) => {
+            return rbtcee_Verdict::Fail(format!(
+                "tripwire check: {}",
+                e, //
+            ));
+        }
+    };
+    if check.exit_code != 0 {
+        return rbtcee_Verdict::Fail(format!(
+            "tripwire check exit {}\n{}",
+            check.exit_code,
+            check.stderr, //
+        ));
+    }
+
+    rbtcee_Verdict::Pass
+}
+
+// ── Case 5: live-disqualify refusal ──────────────────────────
 
 /// Recovery-diagnostic substring emitted by `rbgp_depot_unmake`'s
-/// live-disqualify branch. The branch names `RBRD_DEPOT_MONIKER` rename or
-/// `rbw-MZ` as recovery paths; the assertion matches on the field-name token,
-/// which is invariant across cosmetic message edits.
-const RBTDRP_LIVE_DISQUALIFY_RECOVERY: &str = "RBRD_DEPOT_MONIKER";
+/// live-disqualify branch. The branch names the `RBRD_DEPOT_MONIKER` rename,
+/// or another tree holding the same payor sign-in, as recovery paths; the
+/// assertion matches on the field-name token, which is invariant across
+/// cosmetic message edits.
+const RBTCGL_LIVE_DISQUALIFY_RECOVERY: &str = "RBRD_DEPOT_MONIKER";
 
-/// Case 4 — live-disqualify refusal. Pre-condition: depot levied by stand-up
+/// Case 5 — live-disqualify refusal. Pre-condition: depot levied by stand-up
 /// (probe asserts both RBRD_CLOUD_PREFIX and RBRD_DEPOT_MONIKER are non-blank).
 /// Composes the live RBDC_DEPOT_PROJECT_ID and invokes `rbw-dU` with it as $1;
 /// expects non-zero exit + recovery diagnostic naming `RBRD_DEPOT_MONIKER`
 /// (BBAA9 contract). The refusal lands before authenticate, so no GCP traffic
 /// occurs — assertion is on exit-code + diagnostic shape only.
-fn rbtdrp_depot_live_disqualify(dir: &Path) -> rbtdre_Verdict {
-    let probe = rbtdrb_Probe {
+fn rbtcgl_depot_live_disqualify(dir: &Path) -> rbtcee_Verdict {
+    let probe = rbtccp_Probe {
         name: "depot levied (RBRD_CLOUD_PREFIX + RBRD_DEPOT_MONIKER set)",
-        check: rbtdrp_probe_depot_levied,
-        remediation: "rerun the stand-up case (rbtdrp_depot_stand_up) before this case",
+        check: rbtcgl_probe_depot_levied,
+        remediation: "rerun the stand-up case (rbtcgl_depot_stand_up) before this case",
     };
-    if let Err(v) = rbtdrb_assert(&probe) {
+    if let Err(v) = rbtccp_assert(&probe) {
         return v;
     }
-    rbtdrc_with_ctx(|ctx| rbtdrp_depot_live_disqualify_impl(ctx, dir))
+    rbtccc_with_ctx(|ctx| zrbtcgl_depot_live_disqualify_impl(ctx, dir))
 }
 
-fn rbtdrp_depot_live_disqualify_impl(
-    ctx: &mut rbtdri_Context,
-    dir: &Path,
-) -> rbtdre_Verdict {
-    let root = ctx.project_root().to_path_buf();
+fn zrbtcgl_depot_live_disqualify_impl(ctx: &mut rbtcei_Context, dir: &Path) -> rbtcee_Verdict {
+    let root = ctx.rbtcei_project_root().to_path_buf();
 
-    let rbrd = root.join(RBTDGC_RBRD_FILE);
-    let moniker = match rbtdrk_read_env_value(&rbrd, RBTDRK_FIELD_RBRD_DEPOT_MONIKER) {
+    let rbrd = root.join(RBTGEC_RBRD_FILE);
+    let moniker = match rbtcgf_read_env_value(&rbrd, RBTCGF_FIELD_RBRD_DEPOT_MONIKER) {
         Some(m) if !m.is_empty() => m,
         _ => {
-            return rbtdre_Verdict::Fail(
+            return rbtcee_Verdict::Fail(
                 "RBRD_DEPOT_MONIKER blank — probe should have caught this".to_string(),
             )
         }
     };
 
-    let project_id = match rbtdrk_compose_project_id(&root, &moniker) {
+    let project_id = match rbtcgf_compose_project_id(&root, &moniker) {
         Ok(p) => p,
-        Err(e) => return rbtdre_Verdict::Fail(format!("compose project_id: {}", e)),
+        Err(e) => {
+            return rbtcee_Verdict::Fail(format!(
+                "compose project_id: {}",
+                e, //
+            ));
+        }
     };
     let _ = std::fs::write(dir.join("live-project-id.txt"), &project_id);
 
-    let result = match rbtdrk_invoke_logged(
+    let result = match rbtcgf_invoke_logged(
         ctx,
-        RBTDGC_UNMAKE_DEPOT,
+        RBTGEC_UNMAKE_DEPOT,
         &[&project_id],
-        &[(RBTDRI_BURE_CONFIRM_KEY, RBTDRI_BURE_CONFIRM_SKIP)],
+        &[(RBTCEI_BURE_CONFIRM_KEY, RBTCEI_BURE_CONFIRM_SKIP)],
         dir,
         "live-disqualify",
     ) {
         Ok(r) => r,
         Err(e) => {
-            return rbtdre_Verdict::Fail(format!("{} invocation: {}", RBTDGC_UNMAKE_DEPOT, e))
+            return rbtcee_Verdict::Fail(format!(
+                "{} invocation: {}",
+                RBTGEC_UNMAKE_DEPOT,
+                e, //
+            ));
         }
     };
 
     if result.exit_code == 0 {
-        return rbtdre_Verdict::Fail(format!(
+        return rbtcee_Verdict::Fail(format!(
             "{} '{}' exited 0 — BBAA9 live-disqualify contract violated \
              (refusal must die when target == RBDC_DEPOT_PROJECT_ID)",
-            RBTDGC_UNMAKE_DEPOT, project_id
+            RBTGEC_UNMAKE_DEPOT,
+            project_id, //
         ));
     }
 
     // BUW dispatch merges stderr→stdout; assertion checks combined output.
-    let combined = format!("{}{}", result.stdout, result.stderr);
-    if !combined.contains(RBTDRP_LIVE_DISQUALIFY_RECOVERY) {
-        return rbtdre_Verdict::Fail(format!(
+    let combined = format!(
+        "{}{}",
+        result.stdout,
+        result.stderr, //
+    );
+    if !combined.contains(RBTCGL_LIVE_DISQUALIFY_RECOVERY) {
+        return rbtcee_Verdict::Fail(format!(
             "{} live-disqualify diagnostic did not name '{}' as recovery path\n\
              stdout:\n{}\n\nstderr:\n{}",
-            RBTDGC_UNMAKE_DEPOT, RBTDRP_LIVE_DISQUALIFY_RECOVERY, result.stdout, result.stderr
+            RBTGEC_UNMAKE_DEPOT,
+            RBTCGL_LIVE_DISQUALIFY_RECOVERY,
+            result.stdout,
+            result.stderr, //
         ));
     }
 
-    rbtdre_Verdict::Pass
+    rbtcee_Verdict::Pass
 }
 
-// ── Case 5: depot tear-down ──────────────────────────────────
+// ── Case 6: depot tear-down ──────────────────────────────────
 
-/// Case 5 — depot tear-down. Pre-condition: depot exists from stand-up. Reads
+/// Remove every line of rbrd.env equal to the tripwire probe line, leaving
+/// every other byte as it stands; where no such line stands the file is not
+/// written.
+pub(crate) fn zrbtdrp_strip_tripwire_probe(rbrd: &Path) -> Result<(), String> {
+    let content = std::fs::read_to_string(rbrd).map_err(|e| {
+        format!(
+            "read {}: {}",
+            rbrd.display(),
+            e, //
+        )
+    })?;
+    let kept: String = content
+        .split_inclusive('\n')
+        .filter(|line| line.strip_suffix('\n').unwrap_or(line) != RBTCGL_TRIPWIRE_PROBE_LINE)
+        .collect();
+    if kept == content {
+        return Ok(());
+    }
+    std::fs::write(rbrd, kept).map_err(|e| {
+        format!(
+            "write {}: {}",
+            rbrd.display(),
+            e, //
+        )
+    })
+}
+
+/// Case 6 — depot tear-down. Pre-condition: depot exists from stand-up. Strips
+/// the tripwire probe line from rbrd.env and commits the strip, so the fixture
+/// leaves none of its own residue committed; then reads the
 /// moniker from rbrd.env, composes the project_id from it, rotates
 /// RBRD_DEPOT_MONIKER to a placeholder so rbgp_depot_unmake's live-disqualify
 /// guard lets the unmake through, invokes rbw-dU with the captured project_id
 /// (BURE_CONFIRM=skip), re-lists, and verifies the depot is absent or in
 /// DELETE_REQUESTED state via fact-file content read (no stdout-grep).
-fn rbtdrp_depot_tear_down(dir: &Path) -> rbtdre_Verdict {
-    rbtdrc_with_ctx(|ctx| rbtdrp_depot_tear_down_impl(ctx, dir))
+fn rbtcgl_depot_tear_down(dir: &Path) -> rbtcee_Verdict {
+    rbtccc_with_ctx(|ctx| zrbtcgl_depot_tear_down_impl(ctx, dir))
 }
 
-fn rbtdrp_depot_tear_down_impl(ctx: &mut rbtdri_Context, dir: &Path) -> rbtdre_Verdict {
-    let outcome = match rbtdrk_unmake_preamble(
+fn zrbtcgl_depot_tear_down_impl(ctx: &mut rbtcei_Context, dir: &Path) -> rbtcee_Verdict {
+    let root = ctx.rbtcei_project_root().to_path_buf();
+
+    if let Err(e) = zrbtdrp_strip_tripwire_probe(&root.join(RBTGEC_RBRD_FILE)) {
+        return rbtcee_Verdict::Fail(format!(
+            "strip tripwire probe: {}",
+            e, //
+        ));
+    }
+    if let Err(e) = rbtcee_commit_regime(
+        &root,
+        &[rbtcee_RegimeFile::Rbrd],
+        "depot-lifecycle: strip tripwire probe line before tear-down",
+    ) {
+        return rbtcee_Verdict::Fail(format!(
+            "commit tripwire probe strip: {}",
+            e, //
+        ));
+    }
+
+    let outcome = match rbtcgf_unmake_preamble(
         ctx,
         dir,
-        &rbtdrk_UnmakeSpec {
+        &rbtcgf_UnmakeSpec {
             blank_moniker_msg: "stand-up did not run or rbrd.env is missing the moniker \
                                 (RBRD_DEPOT_MONIKER is blank)",
             project_id_filename: "project-id.txt",
-            placeholder_moniker: RBTDRP_TEAR_DOWN_PLACEHOLDER_MONIKER,
+            placeholder_moniker: RBTCGL_TEAR_DOWN_PLACEHOLDER_MONIKER,
             unmake_label: "unmake",
         },
     ) {
@@ -327,47 +567,52 @@ fn rbtdrp_depot_tear_down_impl(ctx: &mut rbtdri_Context, dir: &Path) -> rbtdre_V
     // create→destroy proof, and its polarity is STRUCTURALLY INVERTED from
     // churn's fail-open denylist; the two are deliberately not merged.
     if !outcome.state_fact.exists() {
-        return rbtdre_Verdict::Pass;
+        return rbtcee_Verdict::Pass;
     }
 
     let depot_state = match std::fs::read_to_string(&outcome.state_fact) {
         Ok(s) => s.trim().to_string(),
         Err(e) => {
-            return rbtdre_Verdict::Fail(format!(
+            return rbtcee_Verdict::Fail(format!(
                 "read depot fact '{}': {}",
                 outcome.state_fact.display(),
-                e
-            ))
+                e, //
+            ));
         }
     };
 
-    if depot_state == RBTDRP_DELETE_REQUESTED {
-        return rbtdre_Verdict::Pass;
+    if depot_state == RBTCGL_DELETE_REQUESTED {
+        return rbtcee_Verdict::Pass;
     }
 
-    rbtdre_Verdict::Fail(format!(
+    rbtcee_Verdict::Fail(format!(
         "depot '{}' (project '{}') still present with unexpected state '{}' after unmake \
          (expected absent or '{}')",
-        outcome.moniker, outcome.project_id, depot_state, RBTDRP_DELETE_REQUESTED
+        outcome.moniker,
+        outcome.project_id,
+        depot_state,
+        RBTCGL_DELETE_REQUESTED, //
     ))
 }
 
 // ── Case registry ────────────────────────────────────────────
 
-pub static RBTDRP_CASES_DEPOT_LIFECYCLE: &[rbtdre_Case] = &[
-    case!(rbtdrp_marshal_zero_attestation),
-    case!(rbtdrp_depot_stand_up),
-    case!(rbtdrp_depot_live_disqualify),
-    case!(rbtdrp_depot_tear_down),
+pub static RBTCGL_CASES_DEPOT_LIFECYCLE: &[rbtcee_Case] = &[
+    rbtcee_case!(rbtcga_marshal_zero_attestation),
+    rbtcee_case!(rbtcgl_depot_stand_up),
+    rbtcee_case!(rbtcgl_tripwire_recover),
+    rbtcee_case!(rbtcgl_tripwire_confirm),
+    rbtcee_case!(rbtcgl_depot_live_disqualify),
+    rbtcee_case!(rbtcgl_depot_tear_down), //
 ];
 
-pub static RBTDRP_FIXTURE_DEPOT_LIFECYCLE: rbtdre_Fixture = rbtdre_Fixture {
-    name: RBTDRM_FIXTURE_DEPOT_LIFECYCLE,
-    disposition: rbtdre_Disposition::StateProgressing,
+pub static RBTCGL_FIXTURE_DEPOT_LIFECYCLE: rbtcee_Fixture = rbtcee_Fixture {
+    name: RBTCEM_FIXTURE_DEPOT_LIFECYCLE,
+    disposition: rbtcee_Disposition::StateProgressing,
     setup: None,
     teardown: None,
-    cases: RBTDRP_CASES_DEPOT_LIFECYCLE,
+    cases: RBTCGL_CASES_DEPOT_LIFECYCLE,
     credless: false,
-    tariff: rbtdre_Tariff::UNCHECKED,
+    tariff: rbtcee_Tariff::RBTCEE_UNCHECKED,
 };
-const _: () = assert!(RBTDRP_FIXTURE_DEPOT_LIFECYCLE.cases.len() == 4);
+const _: () = assert!(RBTCGL_FIXTURE_DEPOT_LIFECYCLE.cases.len() == 6);

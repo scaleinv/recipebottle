@@ -1,4 +1,19 @@
 #!/bin/sh
+# Copyright 2026 Scale Invariant, Inc.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
 # RBGJR Step 01: In-pool reliquary preflight — HEAD-check tool images and base anchors
 # Builder: alpine (from reliquary)
 # Substitutions: _RBGR_GAR_HOST, _RBGR_GAR_PATH, _RBGR_LODES_ROOT, _RBGR_TAG_SPRUE,
@@ -7,24 +22,25 @@
 #
 # Defense-in-depth: every Cloud Build job validates reliquary GAR-presence
 # from the worker pool's vantage before expensive work runs. Catches divergence
-# the host-side preflight cannot — airgap pool private-VPC routing, IAM split
-# between Director and Mason service accounts, time skew between submission and
-# execution.
+# the host-side preflight cannot — what the airgap pool reaches of the registry,
+# by a road not known; the IAM split between Director and Mason service accounts;
+# time skew between submission and execution.
 #
 # Coverage:
-#   - Reliquary tool images (5 of 6): gcloud, docker, syft, binfmt, gcrane.
+#   - Reliquary tool images (6 of 7): gcloud, docker, syft, binfmt, buildkit, gcrane.
 #     Alpine (this step's own image) is implicitly validated by Cloud Build
 #     pulling it for step execution; failure to pull alpine produces Cloud
 #     Build's own "image not pullable" error before this script runs.
 #   - Base anchor locators (slots 1/2/3 if non-empty). Conjure populates
-#     these; bind and graft pass them through empty.
+#     these; annex and graft pass them through empty.
 #
 # Failure mode: structured "this pool can't see «TOOL»" message naming each
 # missed item. Operator remediation: re-conclave the reliquary, re-yoke the
 # vessel, re-ordain the hallmark.
 #
 # Auth: Mason SA via Cloud Build metadata server. HEAD requests via busybox
-# wget (no curl in alpine by default; apk add not viable on airgap pools).
+# wget (no curl in alpine by default; apk add asks a package mirror outside
+# Google, and no address outside Google asked of the airgap pool answered).
 # wget exit code is the binary signal — 0 for HTTP 2xx, non-zero otherwise.
 
 # POSIX sh (busybox ash on alpine): pipefail is non-portable and not load-bearing
@@ -57,7 +73,7 @@ REGISTRY_API_BASE="https://${_RBGR_GAR_HOST}/v2/${_RBGR_GAR_PATH}"
 MISSES=""
 
 # Tool list mirrors the conclave cohort manifest (rbgjl03) minus alpine.
-for TOOL in gcloud docker syft binfmt gcrane; do
+for TOOL in gcloud docker syft binfmt buildkit gcrane; do
   PKG_PATH="${_RBGR_LODES_ROOT}/${_RBGR_RELIQUARY}"
   MEMBER_TAG="${_RBGR_TAG_SPRUE}${TOOL}"
   URL="${REGISTRY_API_BASE}/${PKG_PATH}/manifests/${MEMBER_TAG}"
@@ -121,7 +137,7 @@ echo "" >&2
 echo "Defense-in-depth: every Cloud Build verifies reliquary GAR-presence from" >&2
 echo "the worker pool's vantage. The Director's host-side preflight passed, but" >&2
 echo "the Mason pool cannot reach one or more required artifacts. Likely causes:" >&2
-echo "  - airgap pool private-VPC routing missing for these artifacts" >&2
+echo "  - this pool not reaching the registry (an airgap pool reaches Google by a road not known)" >&2
 echo "  - IAM split between Director and Mason service accounts" >&2
 echo "  - time skew between host-side preflight and pool-side build execution" >&2
 echo "" >&2

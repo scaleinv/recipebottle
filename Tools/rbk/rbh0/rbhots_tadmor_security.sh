@@ -1,6 +1,7 @@
 #!/bin/bash
 #
 # Copyright 2026 Scale Invariant, Inc.
+# SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -37,19 +38,21 @@ rbho_tadmor_security() {
   buc_doc_shown || return 0
 
   local -r z_moniker="tadmor"
-  local -r z_sentry_vessel="rbev-sentry-deb-tether"
-  local -r z_bottle_vessel="rbev-bottle-ifrit-tether"
-  local -r z_nameplate_file="${RBCC_moorings_dir}/${z_moniker}/${RBCC_rbrn_file}"
+  local -r z_sentry_vessel="rbev_sentry_deb_tether"
+  local -r z_bottle_vessel="rbev_bottle_ifrit_tether"
+  local -r z_nameplate_file="${RBCC_moorings_dir}/${RBCC_nameplate_sprue}${z_moniker}/${RBCC_rbrn_file}"
 
   local z_has_docker=0
-  command -v docker >/dev/null 2>&1 && z_has_docker=1
+  if command -v docker >/dev/null; then
+    z_has_docker=1
+  fi
 
   buh_section "Verify ${RBYC_CRUCIBLE} Containment Under Attack"
   buh_e
   buh_line "You are evaluating whether ${RBYC_RECIPE_BOTTLE}'s sandbox holds up"
   buh_line "when something inside actively tries to escape. This track walks"
   buh_line "you through building a ${RBYC_CRUCIBLE} locally and running an"
-  buh_line "adversarial suite — 34 cases authored against the containment"
+  buh_line "adversarial suite — cases authored against the containment"
   buh_line "primitives — to verify each attack fails as designed."
   buh_e
   buh_line "This track uses the ${z_moniker} ${RBYC_NAMEPLATE}: the same ${RBYC_SENTRY}"
@@ -58,8 +61,9 @@ rbho_tadmor_security() {
   buh_line "that attempts escape, not a friendly one."
   buh_e
   buh_line "What you will see: each attack is both an attempt AND the observed"
-  buh_line "response. A pass means the attack ran and was contained; the"
-  buh_line "output shows you exactly what the ${RBYC_SENTRY} blocked and how."
+  buh_line "response. A pass means the attack ran and was contained; what"
+  buh_line "${RBYC_IFRIT} tried and what came back is kept for each case, for"
+  buh_line "you to read."
   buh_e
 
   buh_line "Configure this handbook session:"
@@ -162,33 +166,48 @@ rbho_tadmor_security() {
 
   buh_step1 "Run the security suite"
   buh_e
-  buh_line "The full ${z_moniker} fixture runs all 34 cases against the ${RBYC_CRUCIBLE}"
-  buh_line "you just charged:"
+  buh_line "The ${z_moniker} fixture runs the suite against a ${RBYC_CRUCIBLE} of its"
+  buh_line "own. Its ${RBYC_CHARGE} replaces the ${RBYC_CRUCIBLE} you started above, it"
+  buh_line "runs the cases, and its ${RBYC_QUENCH} takes the ${RBYC_CRUCIBLE} down when"
+  buh_line "they finish:"
   buh_e
   buh_tt  "   " "rbw-tf" "" " ${z_moniker}"
   buh_e
-  buh_line "Expect green across the board. A red case surfaces either a"
-  buh_line "containment regression or a test that needs updating against a"
-  buh_line "primitive that changed — both warrant attention."
+  buh_line "It stops at the first red case and reports the cases after it as"
+  buh_line "unreached. To run every case whatever fails, add --keep-going:"
   buh_e
-  buh_line "For iterative debugging or a deep-dive on a single attack, run"
-  buh_line "one case against an already-charged ${RBYC_CRUCIBLE}:"
+  buh_tt  "   " "rbw-tf" "" " ${z_moniker} --keep-going"
   buh_e
-  buh_tt  "   " "rbw-tc" "" " ${z_moniker} [case-name]"
-  buh_e
-  buh_line "Omit the case name to list all 34. Useful when investigating a"
-  buh_line "specific failure without re-running the full fixture."
+  buh_line "The closing line counts the cases that passed, failed and were"
+  buh_line "skipped. Expect every case to pass."
   buh_e
   buh_line "Reading results:"
   buh_e
-  buh_line "  green    — the attack ran to completion and the sandbox"
+  buh_line "  pass     — the attack ran to completion and the sandbox"
   buh_line "             response matched expected containment behavior."
   buh_e
-  buh_line "  red      — the attack either succeeded (containment gap) or"
+  buh_line "  fail     — the attack either succeeded (containment gap) or"
   buh_line "             failed in an unexpected way (test drift)."
   buh_e
-  buh_line "  per-case — output shows what ${RBYC_IFRIT} tried, what the ${RBYC_SENTRY}"
-  buh_line "             logged, and how the assertion compared the two."
+  buh_line "  trace    — the console gives one line per case. The run's last"
+  buh_line "             line names its trace directory, which holds a folder"
+  buh_line "             per case: its verdict in trace.txt, and what ${RBYC_IFRIT}"
+  buh_line "             printed inside the ${RBYC_BOTTLE} beside it."
+  buh_e
+  buh_line "A red case is either a containment regression or a test that needs"
+  buh_line "updating against a primitive that changed. To tell which, read its"
+  buh_line "folder in the trace directory, then run that case alone against a"
+  buh_line "${RBYC_CRUCIBLE} you ${RBYC_CHARGE} and leave running:"
+  buh_e
+  buh_tt  "   " "${RBZ_CRUCIBLE_CHARGE}" "${z_moniker}"
+  buh_tt  "   " "rbw-tc" "" " ${z_moniker} [case-name]"
+  buh_e
+  buh_line "Omit the case name to list the fixture's cases; the listing needs"
+  buh_line "no ${RBYC_CHARGE}. Each single case keeps its own trace directory,"
+  buh_line "named on its last line, like the fixture's."
+  buh_e
+  buh_line "The fixture leaves no ${RBYC_CRUCIBLE} running. If you charged one"
+  buh_line "for a single case, ${RBYC_QUENCH} it as the next step shows."
   buh_e
 
   rbhocq_crucible_quench "${z_moniker}"
@@ -198,7 +217,7 @@ rbho_tadmor_security() {
   buh_line "You exercised the complete containment suite against a local"
   buh_line "${RBYC_CRUCIBLE}. What the results tell you:"
   buh_e
-  buh_line "  - Defense-in-depth holds against 34 distinct attack primitives"
+  buh_line "  - Defense-in-depth holds against each attack primitive the suite tries"
   buh_line "  - The ${RBYC_SENTRY}'s dual enforcement closes both IP-literal"
   buh_line "    and DNS-based exfiltration paths"
   buh_line "  - Namespace isolation and unprivileged-user discipline prevent"

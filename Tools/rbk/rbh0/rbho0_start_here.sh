@@ -1,6 +1,7 @@
 #!/bin/bash
 #
 # Copyright 2026 Scale Invariant, Inc.
+# SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -23,6 +24,11 @@ set -euo pipefail
 test -z "${ZRBHO0_SOURCED:-}" || return 0
 ZRBHO0_SOURCED=1
 
+# The vessel-mode words this module prints, from rb's generated constants. The
+# sourced file carries its own inclusion guard, so a sibling sourcing it costs
+# nothing.
+source "${BASH_SOURCE[0]%/*}/../rbcg_breviary.sh" || buc_die_now "Failed to source rbcg_breviary.sh"
+
 # rbho_start_here — menu into the handbook family. The menu itself is
 # static prose; each track opens with its own filesystem probes, so
 # state-awareness lives in the tracks, not here.
@@ -33,8 +39,8 @@ rbho_start_here() {
   buc_doc_shown || return 0
 
   local -r z_docs="${RBRR_PUBLIC_DOCS_URL}"
-  buyy_link_yawp "${z_docs}" "ccyolo"; local -r z_ccyolo="${z_buym_yelp}"
-  buyy_link_yawp "${z_docs}" "tadmor"; local -r z_tadmor="${z_buym_yelp}"
+  buym_link_yawp "${z_docs}" "ccyolo"; local -r z_ccyolo="${z_buym_yelp}"
+  buym_link_yawp "${z_docs}" "tadmor"; local -r z_tadmor="${z_buym_yelp}"
 
   buh_section "Recipe Bottle — Onboarding Start"
   buh_e
@@ -44,8 +50,13 @@ rbho_start_here() {
   buh_line "  This menu points you at handbook tracks — self-describing teaching"
   buh_line "  documents that explain concepts and show you live probe status."
   buh_e
-  buh_line "  New to ${RBYC_RECIPE_BOTTLE}? Run Occ first, then pick Kludged ${RBYC_CRUCIBLES}"
-  buh_line "  (local, no cloud) or Director subtracks (requires ${RBYC_PAYOR} + ${RBYC_DEPOT})."
+  buh_line "  New to ${RBYC_RECIPE_BOTTLE}? Begin with Configure your Repo's Environment,"
+  buh_line "  under Foundation below. It sets up your ${BUBG_STATION_BASE} file and the secrets"
+  buh_line "  directory that every other track relies on, the ${RBYC_PAYOR} track among"
+  buh_line "  them. Not sure it was done on this clone? Show it again: showing a"
+  buh_line "  track changes nothing, and its live probes report what already stands."
+  buh_line "  Then pick Kludged ${RBYC_CRUCIBLES} (local, no cloud) or Director subtracks"
+  buh_line "  (requires ${RBYC_PAYOR} + ${RBYC_DEPOT})."
   buh_e
 
   buh_section "Foundation"
@@ -102,9 +113,10 @@ rbho_start_here() {
   buh_section "Director Subtracks"
   buh_e
   buh_line "  All tracks below require a provisioned ${RBYC_DEPOT} and a citizen"
-  buh_line "  brevetted onto the ${RBYC_DIRECTOR} mantle — donned at sign-in, no key file."
+  buh_line "  brevetted onto the ${RBYC_DIRECTOR} mantle, and onto the ${RBYC_RETRIEVER} mantle"
+  buh_line "  that ${RBYC_TALLY}, ${RBYC_PLUMB} and ${RBYC_SUMMON} wear — donned at sign-in, no key file."
   buh_e
-  buh_line "    ${RBHO_TRACK_FIRST_BUILD} (~30 min, ~15 of which is Cloud Build wall-clock)"
+  buh_line "    ${RBHO_TRACK_FIRST_BUILD} (~30 min, under 10 of which is Cloud Build wall-clock)"
   buh_line "      Build your first image in the cloud with verified provenance."
   buh_line "      Steps:"
   buh_line "        * Provision the builder toolchain (Conclave the ${RBYC_RELIQUARY})"
@@ -114,34 +126,35 @@ rbho_start_here() {
   buh_line "        * Clean up                        (${RBYC_ABJURE}, ${RBYC_REKON})"
   buh_tt   "        " "${RBZ_ONBOARD_DIR_FIRST_BUILD}"
   buh_e
-  buh_line "    ${RBYC_AIRGAP} Cloud Build (~60 min, two 15-20 min Cloud Builds)"
-  buh_line "      Build a ${RBYC_BOTTLE} with zero external network during Cloud Build."
+  buh_line "    ${RBYC_AIRGAP} Cloud Build (two Cloud Builds of 5-10 min each)"
+  buh_line "      Build a ${RBYC_BOTTLE} on the ${RBYC_AIRGAP} pool, which has no public egress:"
+  buh_line "      when measured on 261201, no address outside Google tried from it answered."
   buh_line "      Pre-stage every input in the ${RBYC_DEPOT} first — rust upstream base,"
   buh_line "      then a project-authored toolchain ${RBYC_VESSEL} — then build the"
   buh_line "      airgap ${RBYC_BOTTLE} against those pre-staged layers."
   buh_line "      Steps:"
-  buh_line "        * Capture the upstream base                (Ensconce into the ${RBYC_DEPOT})"
-  buh_line "        * Build the toolchain as the new base      (${RBYC_CONJURE} the toolchain ${RBYC_VESSEL} ${RBYC_TETHERED}, then re-Ensconce)"
-  buh_line "        * Build the final image with zero network  (${RBYC_CONJURE} the airgap ${RBYC_BOTTLE} in ${RBYC_AIRGAP} mode)"
-  buh_line "        * Start the sandbox and attack it          (${RBYC_CHARGE} moriah, run the adversarial suite)"
-  buh_line "        * Compare provenance side by side          (airgap vs ${RBYC_TETHERED} ${RBYC_PLUMB})"
+  buh_line "        * Capture the upstream base                (${RBCG_LODE_ENSCONCE_BASE_LETTRINE} into the ${RBYC_DEPOT}, ${RBCG_DIRECTOR_FEOFF_BASE_LETTRINE} the toolchain ${RBYC_VESSEL})"
+  buh_line "        * Build the toolchain as the new base      (${RBYC_CONJURE} the toolchain ${RBYC_VESSEL} ${RBYC_TETHERED}, point the airgap ${RBYC_BOTTLE} at it)"
+  buh_line "        * Build the final image on the airgap pool (${RBYC_CONJURE} the airgap ${RBYC_BOTTLE} in ${RBYC_AIRGAP} mode)"
+  buh_line "        * Ready the guard image                    (${RBYC_KLUDGE} moriah's ${RBYC_SENTRY} — a teaching shortcut)"
+  buh_line "        * Attack the sandbox                       (run the adversarial suite, which ${RBCG_CHARGE_THIRD_SINGULAR} moriah)"
+  buh_line "        * Compare provenance side by side          (${RBYC_PLUMB} the toolchain and the airgap ${RBYC_BOTTLE})"
   buh_tt   "        " "${RBZ_ONBOARD_DIR_AIRGAP}"
   buh_e
-  buh_line "    ${RBYC_BIND} — Safe PlantUML Container (~10 min)"
-  buyy_link_yawp "${z_docs}" "Bind" "PlantUML"; local -r z_plantuml="${z_buym_yelp}"
-  buyy_link_yawp "${z_docs}" "Nameplate" "pluml"; local -r z_pluml="${z_buym_yelp}"
+  buh_line "    ${RBYC_ANNEX} — Safe PlantUML Container (~10 min)"
+  buym_link_yawp "${z_docs}" "pluml" "pluml"; local -r z_pluml="${z_buym_yelp}"
   buh_line "      Mirror an upstream image by digest — no Dockerfile, no build."
-  buh_line "      ${z_plantuml} renders diagrams but its Docker Hub image could"
-  buh_line "      phone home. ${RBYC_BIND} pins it; the ${RBYC_SENTRY} blocks all egress."
+  buh_line "      PlantUML renders diagrams but its Docker Hub image could"
+  buh_line "      phone home. ${RBYC_ANNEX} pins it; the ${RBYC_SENTRY} blocks all egress."
   buh_line "      The ${z_pluml} ${RBYC_CRUCIBLE} deliberately mixes a ${RBYC_KLUDGE_D} ${RBYC_SENTRY} with"
-  buh_line "      a bound ${RBYC_BOTTLE} — two ${RBYC_ORDAIN} modes in one ${RBYC_CRUCIBLE} is the"
+  buh_line "      an ${RBCG_VESSEL_MODE_ANNEX_PAST} ${RBYC_BOTTLE} — two build roads in one ${RBYC_CRUCIBLE} is the"
   buh_line "      expected shape, not a defect."
   buh_line "      Steps:"
-  buh_line "        * Prepare the guard image                  (${RBYC_KLUDGE} ${RBYC_SENTRY} or reuse ${RBYC_CONJURED})"
-  buh_line "        * Pin the upstream image by digest         (${RBYC_BIND} ${z_plantuml})"
-  buh_line "        * Check the provenance verdict             (${RBYC_VOUCH} reads digest-pin — image not built here)"
-  buh_line "        * Render a diagram, observe blocked egress (${RBYC_CHARGE} the ${z_pluml} ${RBYC_CRUCIBLE})"
-  buh_tt   "        " "${RBZ_ONBOARD_DIR_BIND}"
+  buh_line "        * Prepare the guard image                  (${RBYC_KLUDGE} the ${RBYC_SENTRY})"
+  buh_line "        * Pin the upstream image by digest         (${RBYC_ANNEX} PlantUML)"
+  buh_line "        * Check the provenance verdict             (${RBYC_PLUMB} reads DIGEST_PIN_VERIFIED — image not built here)"
+  buh_line "        * Render a diagram behind the ${RBYC_SENTRY}   (${RBYC_CHARGE} the ${z_pluml} ${RBYC_CRUCIBLE})"
+  buh_tt   "        " "${RBZ_ONBOARD_DIR_ANNEX}"
   buh_e
   buh_line "    ${RBYC_GRAFT} — Local Image Publishing (~10 min)"
   buh_line "      Push a locally-built image to the Depot. The ${RBYC_DIRECTOR} owns"
@@ -150,9 +163,9 @@ rbho_start_here() {
   buh_line "      at the local machine. Development and prototyping workflow, not"
   buh_line "      the enterprise path for production supply chain."
   buh_line "      Steps:"
-  buh_line "        * Build a local image          (trivial busybox tag on your machine)"
+  buh_line "        * Tag a local image            (busybox, pulled and tagged on your machine)"
   buh_line "        * Publish the local image      (${RBYC_GRAFT} it to the ${RBYC_DEPOT})"
-  buh_line "        * Check the provenance verdict (${RBYC_VOUCH} reads GRAFTED, no chain)"
+  buh_line "        * Check the provenance verdict (${RBYC_PLUMB} reads GRAFTED, no chain)"
   buh_tt   "        " "${RBZ_ONBOARD_DIR_GRAFT}"
   buh_e
 

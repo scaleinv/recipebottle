@@ -1,4 +1,5 @@
 // Copyright 2026 Scale Invariant, Inc.
+// SPDX-License-Identifier: Apache-2.0
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -24,7 +25,7 @@
 //                              RBRD already names when ACTIVE, else levy a fresh
 //                              canest depot (the levy establishes the three mantle
 //                              SAs with frozen IAM)
-//   2. avow               — open/confirm a live sitting against the RBRF trust
+//   2. avow               — open/confirm a live sederunt against the RBRF trust
 //   3. gird_governor         — the payor (OAuth) seats the freehold subject as the
 //                              first governor
 //   4. brevet_don_director   — the girded governor brevets the freehold subject onto
@@ -36,61 +37,71 @@
 // member of no suite, operator-invoked.
 //
 // Disposition: StateProgressing. Each case carries a precondition probe via
-// rbtdrb_Probe so a-la-carte single-case rerun fails cleanly when an earlier
+// rbtccp_Probe so a-la-carte single-case rerun fails cleanly when an earlier
 // case's state is absent.
 
 use std::path::Path;
 
-use crate::case;
-use crate::rbtdrb_probe::{rbtdrb_assert, rbtdrb_Probe};
-use crate::rbtdrc_crucible::rbtdrc_with_ctx;
-use crate::rbtdre_engine::{rbtdre_Case, rbtdre_Disposition, rbtdre_Fixture, rbtdre_Tariff, rbtdre_Verdict};
-use crate::rbtdri_invocation::rbtdri_Context;
-use crate::rbtdgc_consts::{
-    RBTDGC_ACCOUNT_DIRECTOR,
-    RBTDGC_ACCOUNT_RETRIEVER,
-    RBTDGC_BREVET_POLITY,
-    RBTDGC_CHECK_AVOWAL,
-    RBTDGC_CHECK_MANTLE,
-    RBTDGC_FREEHOLD_SUBJECT,
-    RBTDGC_GIRD_POLITY,
-    RBTDGC_LEVY_DEPOT,
-    RBTDGC_LIST_DEPOT,
-    RBTDGC_MANTLE_DIRECTOR,
-    RBTDGC_MANTLE_RETRIEVER,
-    RBTDGC_RBRD_FILE,
-    RBTDGC_RECOGNOSCE_DEPOT,
+use crate::rbtccc_crucible::rbtccc_with_ctx;
+use crate::rbtccp_probe::{
+    rbtccp_Probe,
+    rbtccp_assert, //
 };
-use crate::rbtdrm_manifest::{
-    RBTDRM_FIXTURE_FREEHOLD_ESTABLISH,
-    RBTDRM_FIXTURE_FREEHOLD_CHURN,
+use crate::rbtcee_case;
+use crate::rbtcee_engine::{
+    rbtcee_Case,
+    rbtcee_Disposition,
+    rbtcee_Fixture,
+    rbtcee_Tariff,
+    rbtcee_Verdict, //
 };
-use crate::rbtdrk_freehold::{
-    rbtdrk_burs_tincture,
-    rbtdrk_cloud_prefix_subdir,
-    rbtdrk_crosscheck_project_id,
-    rbtdrk_depot_fact_path,
-    rbtdrk_family_stem,
-    rbtdrk_install_depot_moniker,
-    rbtdrk_install_freehold_prefixes,
-    rbtdrk_invoke_admission_settled,
-    rbtdrk_invoke_logged,
-    rbtdrk_pick_next_moniker,
-    rbtdrk_probe_freehold_moniker,
-    rbtdrk_probe_rbrr_present,
-    rbtdrk_read_env_value,
-    rbtdrk_unmake_preamble,
-    rbtdrk_UnmakeSpec,
-    RBTDRK_DEPOT_STATE_COMPLETE,
-    RBTDRK_FACT_EXT_DEPOT,
-    RBTDRK_FIELD_RBRD_DEPOT_MONIKER,
+use crate::rbtcei_invocation::rbtcei_Context;
+use crate::rbtcem_manifest::{
+    RBTCEM_FIXTURE_FREEHOLD_CHURN,
+    RBTCEM_FIXTURE_FREEHOLD_ESTABLISH, //
+};
+use crate::rbtcgf_freehold::{
+    rbtcgf_UnmakeSpec,
+    rbtcgf_burs_tincture,
+    rbtcgf_cloud_prefix_subdir,
+    rbtcgf_crosscheck_project_id,
+    rbtcgf_depot_fact_path,
+    rbtcgf_family_stem,
+    rbtcgf_install_depot_moniker,
+    rbtcgf_install_freehold_prefixes,
+    rbtcgf_invoke_logged,
+    rbtcgf_pick_next_moniker,
+    rbtcgf_probe_freehold_moniker,
+    rbtcgf_probe_rbrr_present,
+    rbtcgf_read_env_value,
+    rbtcgf_unmake_preamble,
+    RBTCGF_DEPOT_STATE_COMPLETE,
+    RBTCGF_FACT_EXT_DEPOT,
+    RBTCGF_FIELD_RBRD_DEPOT_MONIKER, //
+};
+use crate::rbtgec_consts::{
+    RBTGEC_ACCOUNT_DIRECTOR,
+    RBTGEC_ACCOUNT_RETRIEVER,
+    RBTGEC_BREVET_POLITY,
+    RBTGEC_CHECK_AVOWAL,
+    RBTGEC_CHECK_MANTLE,
+    RBTGEC_FREEHOLD_SUBJECT,
+    RBTGEC_GIRD_POLITY,
+    RBTGEC_LEVY_DEPOT,
+    RBTGEC_LIST_DEPOT,
+    RBTGEC_MANTLE_DIRECTOR,
+    RBTGEC_MANTLE_RETRIEVER,
+    RBTGEC_NOUN_SEDERUNT,
+    RBTGEC_NOVATE_SEDERUNT,
+    RBTGEC_RBRD_FILE,
+    RBTGEC_RECOGNOSCE_DEPOT, //
 };
 
 /// Placeholder moniker installed into RBRD before unmaking the freehold, so
 /// rbgp_depot_unmake's live-disqualify guard — which refuses the RBRD-selected
 /// project — releases the real one. The next freehold-establish run sees this
 /// placeholder as absent and takes the create path.
-const RBTDRK_CHURN_PLACEHOLDER_MONIKER: &str = "churned";
+const RBTCGK_CHURN_PLACEHOLDER_MONIKER: &str = "churned";
 
 // ── Cases ────────────────────────────────────────────────────
 
@@ -100,46 +111,53 @@ const RBTDRK_CHURN_PLACEHOLDER_MONIKER: &str = "churned";
 /// RBDC compose derivation either way. Validity is the recognosce case's job
 /// (case 6), not this one — a stale-but-ACTIVE freehold is reused here and fails
 /// there.
-fn rbtdrk_freehold_ensure(dir: &Path) -> rbtdre_Verdict {
-    let probe = rbtdrb_Probe {
+fn rbtcgk_freehold_ensure(dir: &Path) -> rbtcee_Verdict {
+    let probe = rbtccp_Probe {
         name: "rbrr.env present",
-        check: rbtdrk_probe_rbrr_present,
+        check: rbtcgf_probe_rbrr_present,
         remediation: "ensure regime is initialized — rerun depot-lifecycle if needed",
     };
-    if let Err(v) = rbtdrb_assert(&probe) {
+    if let Err(v) = rbtccp_assert(&probe) {
         return v;
     }
-    rbtdrc_with_ctx(|ctx| rbtdrk_freehold_ensure_impl(ctx, dir))
+    rbtccc_with_ctx(|ctx| rbtcgk_freehold_ensure_impl(ctx, dir))
 }
 
-fn rbtdrk_freehold_ensure_impl(ctx: &mut rbtdri_Context, dir: &Path) -> rbtdre_Verdict {
-    let root = ctx.project_root().to_path_buf();
+fn rbtcgk_freehold_ensure_impl(ctx: &mut rbtcei_Context, dir: &Path) -> rbtcee_Verdict {
+    let root = ctx.rbtcei_project_root().to_path_buf();
 
-    if let Err(e) = rbtdrk_install_freehold_prefixes(&root) {
-        return rbtdre_Verdict::Fail(format!("install freehold prefixes: {}", e));
-    }
-
-    let list_pre = match rbtdrk_invoke_logged(
-        ctx,
-        RBTDGC_LIST_DEPOT,
-        &[],
-        &[],
-        dir,
-        "list-pre",
-    ) {
-        Ok(r) => r,
-        Err(e) => return rbtdre_Verdict::Fail(format!("depot list (pre-levy): {}", e)),
-    };
-    if list_pre.exit_code != 0 {
-        return rbtdre_Verdict::Fail(format!(
-            "depot list (pre-levy) exit {}\n{}",
-            list_pre.exit_code, list_pre.stderr
+    if let Err(e) = rbtcgf_install_freehold_prefixes(&root) {
+        return rbtcee_Verdict::Fail(format!(
+            "install freehold prefixes: {}",
+            e, //
         ));
     }
 
-    let prefix_dir = match rbtdrk_cloud_prefix_subdir(&root) {
+    let list_pre = match rbtcgf_invoke_logged(ctx, RBTGEC_LIST_DEPOT, &[], &[], dir, "list-pre") {
+        Ok(r) => r,
+        Err(e) => {
+            return rbtcee_Verdict::Fail(format!(
+                "depot list (pre-levy): {}",
+                e, //
+            ));
+        }
+    };
+    if list_pre.exit_code != 0 {
+        return rbtcee_Verdict::Fail(format!(
+            "depot list (pre-levy) exit {}\n{}",
+            list_pre.exit_code,
+            list_pre.stderr, //
+        ));
+    }
+
+    let prefix_dir = match rbtcgf_cloud_prefix_subdir(&root) {
         Ok(p) => p,
-        Err(e) => return rbtdre_Verdict::Fail(format!("resolve cloud_prefix subdir: {}", e)),
+        Err(e) => {
+            return rbtcee_Verdict::Fail(format!(
+                "resolve cloud_prefix subdir: {}",
+                e, //
+            ));
+        }
     };
 
     // Idempotent freehold ensure: reuse the freehold RBRD already names when it
@@ -148,45 +166,74 @@ fn rbtdrk_freehold_ensure_impl(ctx: &mut rbtdri_Context, dir: &Path) -> rbtdre_V
     // moniker and levy. Validity is NOT judged here: recognosce (the unconditional
     // final case) is the freehold's validity gate, so a stale-but-ACTIVE freehold
     // is reused here and fails there, prompting a deliberate churn.
-    let rbrd = root.join(RBTDGC_RBRD_FILE);
-    let current =
-        rbtdrk_read_env_value(&rbrd, RBTDRK_FIELD_RBRD_DEPOT_MONIKER).unwrap_or_default();
+    let rbrd = root.join(RBTGEC_RBRD_FILE);
+    let current = rbtcgf_read_env_value(&rbrd, RBTCGF_FIELD_RBRD_DEPOT_MONIKER).unwrap_or_default();
     let reuse = !current.is_empty() && {
         let state_fact =
-            rbtdrk_depot_fact_path(&list_pre, &prefix_dir, &current, RBTDRK_FACT_EXT_DEPOT);
+            rbtcgf_depot_fact_path(&list_pre, &prefix_dir, &current, RBTCGF_FACT_EXT_DEPOT);
         std::fs::read_to_string(&state_fact)
-            .map(|s| s.trim() == RBTDRK_DEPOT_STATE_COMPLETE)
+            .map(|s| s.trim() == RBTCGF_DEPOT_STATE_COMPLETE)
             .unwrap_or(false)
     };
 
     let moniker = if reuse {
-        let _ =
-            std::fs::write(dir.join("freehold-decision.txt"), format!("reused {}", current));
+        let _ = std::fs::write(
+            dir.join("freehold-decision.txt"),
+            format!(
+                "reused {}",
+                current, //
+            ),
+        );
         current
     } else {
-        let tincture = match rbtdrk_burs_tincture() {
+        let tincture = match rbtcgf_burs_tincture() {
             Ok(t) => t,
-            Err(e) => return rbtdre_Verdict::Fail(format!("read BURS_TINCTURE: {}", e)),
+            Err(e) => {
+                return rbtcee_Verdict::Fail(format!(
+                    "read BURS_TINCTURE: {}",
+                    e, //
+                ));
+            }
         };
-        let family_stem = rbtdrk_family_stem(&tincture);
-        let m = match rbtdrk_pick_next_moniker(&list_pre, &root, &family_stem) {
+        let family_stem = rbtcgf_family_stem(&tincture);
+        let m = match rbtcgf_pick_next_moniker(&list_pre, &root, &family_stem) {
             Ok(m) => m,
-            Err(e) => return rbtdre_Verdict::Fail(format!("pick next moniker: {}", e)),
+            Err(e) => {
+                return rbtcee_Verdict::Fail(format!(
+                    "pick next moniker: {}",
+                    e, //
+                ));
+            }
         };
-        if let Err(e) = rbtdrk_install_depot_moniker(&root, &m) {
-            return rbtdre_Verdict::Fail(format!("install depot moniker: {}", e));
-        }
-        let levy = match rbtdrk_invoke_logged(ctx, RBTDGC_LEVY_DEPOT, &[], &[], dir, "levy") {
-            Ok(r) => r,
-            Err(e) => return rbtdre_Verdict::Fail(format!("depot levy: {}", e)),
-        };
-        if levy.exit_code != 0 {
-            return rbtdre_Verdict::Fail(format!(
-                "depot levy exit {}\n{}",
-                levy.exit_code, levy.stderr
+        if let Err(e) = rbtcgf_install_depot_moniker(&root, &m) {
+            return rbtcee_Verdict::Fail(format!(
+                "install depot moniker: {}",
+                e, //
             ));
         }
-        let _ = std::fs::write(dir.join("freehold-decision.txt"), format!("levied {}", m));
+        let levy = match rbtcgf_invoke_logged(ctx, RBTGEC_LEVY_DEPOT, &[], &[], dir, "levy") {
+            Ok(r) => r,
+            Err(e) => {
+                return rbtcee_Verdict::Fail(format!(
+                    "depot levy: {}",
+                    e, //
+                ));
+            }
+        };
+        if levy.exit_code != 0 {
+            return rbtcee_Verdict::Fail(format!(
+                "depot levy exit {}\n{}",
+                levy.exit_code,
+                levy.stderr, //
+            ));
+        }
+        let _ = std::fs::write(
+            dir.join("freehold-decision.txt"),
+            format!(
+                "levied {}",
+                m, //
+            ),
+        );
         m
     };
 
@@ -196,23 +243,29 @@ fn rbtdrk_freehold_ensure_impl(ctx: &mut rbtdri_Context, dir: &Path) -> rbtdre_V
     let fact_list = if reuse {
         list_pre
     } else {
-        match rbtdrk_invoke_logged(ctx, RBTDGC_LIST_DEPOT, &[], &[], dir, "list-present") {
+        match rbtcgf_invoke_logged(ctx, RBTGEC_LIST_DEPOT, &[], &[], dir, "list-present") {
             Ok(r) if r.exit_code == 0 => r,
             Ok(r) => {
-                return rbtdre_Verdict::Fail(format!(
+                return rbtcee_Verdict::Fail(format!(
                     "depot list (after levy) exit {}\n{}",
-                    r.exit_code, r.stderr
-                ))
+                    r.exit_code,
+                    r.stderr, //
+                ));
             }
-            Err(e) => return rbtdre_Verdict::Fail(format!("depot list (after levy): {}", e)),
+            Err(e) => {
+                return rbtcee_Verdict::Fail(format!(
+                    "depot list (after levy): {}",
+                    e, //
+                ));
+            }
         }
     };
     if let Some(verdict) =
-        rbtdrk_crosscheck_project_id(&root, &fact_list, &prefix_dir, &moniker, dir)
+        rbtcgf_crosscheck_project_id(&root, &fact_list, &prefix_dir, &moniker, dir)
     {
         return verdict;
     }
-    rbtdre_Verdict::Pass
+    rbtcee_Verdict::Pass
 }
 
 /// Final case — depot recognosce. Read-only proof that the levy's federation-
@@ -220,37 +273,37 @@ fn rbtdrk_freehold_ensure_impl(ctx: &mut rbtdri_Context, dir: &Path) -> rbtdre_V
 /// capability-sets, and the Artifact Registry Data-Access audit config. The
 /// rbw-dr verb does the entire check and dies fatally naming any absent piece;
 /// this case asserts only that it exits 0 — founding whole.
-fn rbtdrk_depot_recognosce(dir: &Path) -> rbtdre_Verdict {
-    let probe = rbtdrb_Probe {
+fn rbtcgk_depot_recognosce(dir: &Path) -> rbtcee_Verdict {
+    let probe = rbtccp_Probe {
         name: "freehold depot moniker installed",
-        check: rbtdrk_probe_freehold_moniker,
-        remediation: "rerun rbtdrk_freehold_ensure or the full freehold-establish fixture",
+        check: rbtcgf_probe_freehold_moniker,
+        remediation: "rerun rbtcgk_freehold_ensure or the full freehold-establish fixture",
     };
-    if let Err(v) = rbtdrb_assert(&probe) {
+    if let Err(v) = rbtccp_assert(&probe) {
         return v;
     }
-    rbtdrc_with_ctx(|ctx| rbtdrk_depot_recognosce_impl(ctx, dir))
+    rbtccc_with_ctx(|ctx| rbtcgk_depot_recognosce_impl(ctx, dir))
 }
 
-fn rbtdrk_depot_recognosce_impl(ctx: &mut rbtdri_Context, dir: &Path) -> rbtdre_Verdict {
-    let recognosce = match rbtdrk_invoke_logged(
-        ctx,
-        RBTDGC_RECOGNOSCE_DEPOT,
-        &[],
-        &[],
-        dir,
-        "recognosce",
-    ) {
-        Ok(r) => r,
-        Err(e) => return rbtdre_Verdict::Fail(format!("depot recognosce: {}", e)),
-    };
+fn rbtcgk_depot_recognosce_impl(ctx: &mut rbtcei_Context, dir: &Path) -> rbtcee_Verdict {
+    let recognosce =
+        match rbtcgf_invoke_logged(ctx, RBTGEC_RECOGNOSCE_DEPOT, &[], &[], dir, "recognosce") {
+            Ok(r) => r,
+            Err(e) => {
+                return rbtcee_Verdict::Fail(format!(
+                    "depot recognosce: {}",
+                    e, //
+                ));
+            }
+        };
     if recognosce.exit_code != 0 {
-        return rbtdre_Verdict::Fail(format!(
+        return rbtcee_Verdict::Fail(format!(
             "depot recognosce exit {} — founding not whole\n{}",
-            recognosce.exit_code, recognosce.stderr
+            recognosce.exit_code,
+            recognosce.stderr, //
         ));
     }
-    rbtdre_Verdict::Pass
+    rbtcee_Verdict::Pass
 }
 
 /// Freehold churn — the deliberate teardown that makes room for a fresh levy.
@@ -259,26 +312,26 @@ fn rbtdrk_depot_recognosce_impl(ctx: &mut rbtdri_Context, dir: &Path) -> rbtdre_
 /// it (confirm skipped via the test seam), and confirms it is no longer ACTIVE.
 /// A subsequent freehold-establish run then finds no ACTIVE freehold and takes
 /// the create path.
-fn rbtdrk_depot_churn(dir: &Path) -> rbtdre_Verdict {
-    let probe = rbtdrb_Probe {
+fn rbtcgk_depot_churn(dir: &Path) -> rbtcee_Verdict {
+    let probe = rbtccp_Probe {
         name: "freehold depot moniker installed",
-        check: rbtdrk_probe_freehold_moniker,
+        check: rbtcgf_probe_freehold_moniker,
         remediation: "no freehold to churn — install one via freehold-establish first",
     };
-    if let Err(v) = rbtdrb_assert(&probe) {
+    if let Err(v) = rbtccp_assert(&probe) {
         return v;
     }
-    rbtdrc_with_ctx(|ctx| rbtdrk_depot_churn_impl(ctx, dir))
+    rbtccc_with_ctx(|ctx| rbtcgk_depot_churn_impl(ctx, dir))
 }
 
-fn rbtdrk_depot_churn_impl(ctx: &mut rbtdri_Context, dir: &Path) -> rbtdre_Verdict {
-    let outcome = match rbtdrk_unmake_preamble(
+fn rbtcgk_depot_churn_impl(ctx: &mut rbtcei_Context, dir: &Path) -> rbtcee_Verdict {
+    let outcome = match rbtcgf_unmake_preamble(
         ctx,
         dir,
-        &rbtdrk_UnmakeSpec {
+        &rbtcgf_UnmakeSpec {
             blank_moniker_msg: "RBRD_DEPOT_MONIKER blank — no freehold to churn",
             project_id_filename: "churned-project-id.txt",
-            placeholder_moniker: RBTDRK_CHURN_PLACEHOLDER_MONIKER,
+            placeholder_moniker: RBTCGK_CHURN_PLACEHOLDER_MONIKER,
             unmake_label: "churn-unmake",
         },
     ) {
@@ -292,90 +345,105 @@ fn rbtdrk_depot_churn_impl(ctx: &mut rbtdri_Context, dir: &Path) -> rbtdre_Verdi
     // means the unmake did not take. This polarity is STRUCTURALLY INVERTED from
     // tear-down's fail-closed allowlist and is deliberately not merged with it.
     if let Ok(s) = std::fs::read_to_string(&outcome.state_fact) {
-        if s.trim() == RBTDRK_DEPOT_STATE_COMPLETE {
-            return rbtdre_Verdict::Fail(format!(
+        if s.trim() == RBTCGF_DEPOT_STATE_COMPLETE {
+            return rbtcee_Verdict::Fail(format!(
                 "freehold {} still ACTIVE after unmake",
-                outcome.project_id
+                outcome.project_id, //
             ));
         }
     }
-    rbtdre_Verdict::Pass
+    rbtcee_Verdict::Pass
 }
 
 // ── Federation-persona cases (freehold-establish) ────────────
 //
 // freehold-establish admits federation personas on the no-keys org. The freehold
-// subject (the operator's standing Entra oid, RBTDGC_FREEHOLD_SUBJECT) is avowed,
+// subject (the operator's standing Entra oid, RBTGEC_FREEHOLD_SUBJECT) is avowed,
 // girded as the first governor by the payor, then breveted onto the director and
 // retriever mantles and donned — the federation replacement for the retired keyfile
 // governor/retriever/director enrobe + JWT-probe cases.
 
-/// Suite-head avowal. Opens or confirms a live sitting against the RBRF trust:
-/// a cache-hit when the operator pre-avowed, an inline device-flow prompt
-/// when a TTY is present, a loud headless failure otherwise. The admission cases below
-/// ride the cached federated token, so the human clicks once here, not per case.
-fn rbtdrk_avow(dir: &Path) -> rbtdre_Verdict {
-    let probe = rbtdrb_Probe {
+/// Suite-head avowal. Confirms the live sederunt the operator's novation opened
+/// before the run, against the RBRF trust: the probe reuses it, or refuses in the
+/// runway band naming the novate door — it never signs in, so no interactive act
+/// lives in the fixture. The admission cases below ride the cached federated token,
+/// so the human clicks once at novation, not per case.
+fn rbtcgk_avow(dir: &Path) -> rbtcee_Verdict {
+    let probe = rbtccp_Probe {
         name: "freehold depot moniker installed",
-        check: rbtdrk_probe_freehold_moniker,
-        remediation: "rerun rbtdrk_freehold_ensure or the full freehold-establish fixture",
+        check: rbtcgf_probe_freehold_moniker,
+        remediation: "rerun rbtcgk_freehold_ensure or the full freehold-establish fixture",
     };
-    if let Err(v) = rbtdrb_assert(&probe) {
+    if let Err(v) = rbtccp_assert(&probe) {
         return v;
     }
-    rbtdrc_with_ctx(|ctx| {
-        let r = match rbtdrk_invoke_logged(ctx, RBTDGC_CHECK_AVOWAL, &[], &[], dir, "avow") {
+    rbtccc_with_ctx(|ctx| {
+        let r = match rbtcgf_invoke_logged(ctx, RBTGEC_CHECK_AVOWAL, &[], &[], dir, "avow") {
             Ok(r) => r,
-            Err(e) => return rbtdre_Verdict::Fail(format!("avowal probe: {}", e)),
+            Err(e) => {
+                return rbtcee_Verdict::Fail(format!(
+                    "avowal probe: {}",
+                    e, //
+                ));
+            }
         };
         if r.exit_code != 0 {
-            return rbtdre_Verdict::Fail(format!(
-                "avowal failed (exit {}) — open a sitting before the run with {} \
-                 (one device-flow click), or launch from a terminal so the prompt can surface\n{}",
-                r.exit_code, RBTDGC_CHECK_AVOWAL, r.stderr
+            return rbtcee_Verdict::Fail(format!(
+                "avowal failed (exit {}) — open a fresh {} before the run with {} \
+                 (one device-flow click), then re-run\n{}",
+                r.exit_code,
+                RBTGEC_NOUN_SEDERUNT,
+                RBTGEC_NOVATE_SEDERUNT,
+                r.stderr, //
             ));
         }
-        rbtdre_Verdict::Pass
+        rbtcee_Verdict::Pass
     })
 }
 
 /// Gird the founding governor. The payor (OAuth) seats the freehold subject as this depot's
 /// first governor — the one admission outside governor wielding, the founding door a
 /// fresh levy needs before any mantle can be donned. Payor-credentialed, so it needs no
-/// sitting. Replaces the keyfile governor-enrobe's admin-credential step.
-fn rbtdrk_gird_governor(dir: &Path) -> rbtdre_Verdict {
-    let probe = rbtdrb_Probe {
+/// sederunt. Replaces the keyfile governor-enrobe's admin-credential step.
+fn rbtcgk_gird_governor(dir: &Path) -> rbtcee_Verdict {
+    let probe = rbtccp_Probe {
         name: "freehold depot moniker installed",
-        check: rbtdrk_probe_freehold_moniker,
-        remediation: "rerun rbtdrk_freehold_ensure or the full freehold-establish fixture",
+        check: rbtcgf_probe_freehold_moniker,
+        remediation: "rerun rbtcgk_freehold_ensure or the full freehold-establish fixture",
     };
-    if let Err(v) = rbtdrb_assert(&probe) {
+    if let Err(v) = rbtccp_assert(&probe) {
         return v;
     }
-    rbtdrc_with_ctx(|ctx| {
-        let gird = match rbtdrk_invoke_logged(
+    rbtccc_with_ctx(|ctx| {
+        let gird = match rbtcgf_invoke_logged(
             ctx,
-            RBTDGC_GIRD_POLITY,
-            &[RBTDGC_FREEHOLD_SUBJECT],
+            RBTGEC_GIRD_POLITY,
+            &[RBTGEC_FREEHOLD_SUBJECT],
             &[],
             dir,
             "gird-governor",
         ) {
             Ok(r) => r,
-            Err(e) => return rbtdre_Verdict::Fail(format!("gird governor: {}", e)),
+            Err(e) => {
+                return rbtcee_Verdict::Fail(format!(
+                    "gird governor: {}",
+                    e, //
+                ));
+            }
         };
         if gird.exit_code != 0 {
-            return rbtdre_Verdict::Fail(format!(
+            return rbtcee_Verdict::Fail(format!(
                 "gird governor exit {}\n{}",
-                gird.exit_code, gird.stderr
+                gird.exit_code,
+                gird.stderr, //
             ));
         }
-        rbtdre_Verdict::Pass
+        rbtcee_Verdict::Pass
     })
 }
 
 /// Shared federation-admission body for director and retriever: the girded governor brevets
-/// the freehold subject onto the named mantle (rbw-pB, governor-wielded — rides the sitting),
+/// the freehold subject onto the named mantle (rbw-pB, governor-wielded — rides the sederunt),
 /// then dons that mantle and reaches Artifact Registry (avow cache-hit → don →
 /// repositories.list). The don is the federation analog of the keyfile JWT access-probe.
 ///
@@ -384,111 +452,141 @@ fn rbtdrk_gird_governor(dir: &Path) -> rbtdre_Verdict {
 /// pallium-sprued identity token (rbpa_…) the don (rbw-am) resolves to the mantle SA.
 /// The two forms are distinct surfaces — the polity/terrier bare-mantle migration is
 /// deferred, so this body carries both rather than deriving one from the other.
-fn rbtdrk_brevet_don_impl(
-    ctx: &mut rbtdri_Context,
+fn rbtcgk_brevet_don_impl(
+    ctx: &mut rbtcei_Context,
     dir: &Path,
     mantle: &str,
     mantle_token: &str,
-) -> rbtdre_Verdict {
-    // Both invocations sit immediately downstream of a fresh admission grant
-    // (brevet's governor don follows gird; the mantle don follows brevet), so
-    // both ride the admission-settled wrapper (RBr_3f4).
-    let label_brevet = format!("brevet-{}", mantle);
-    let brevet = match rbtdrk_invoke_admission_settled(
+) -> rbtcee_Verdict {
+    // RBr_3f4.
+    let label_brevet = format!(
+        "brevet-{}",
+        mantle, //
+    );
+    let brevet = match rbtcgf_invoke_logged(
         ctx,
-        RBTDGC_BREVET_POLITY,
-        &[RBTDGC_FREEHOLD_SUBJECT, mantle],
+        RBTGEC_BREVET_POLITY,
+        &[RBTGEC_FREEHOLD_SUBJECT, mantle],
+        &[],
         dir,
         &label_brevet,
     ) {
         Ok(r) => r,
-        Err(e) => return rbtdre_Verdict::Fail(format!("brevet {}: {}", mantle, e)),
+        Err(e) => {
+            return rbtcee_Verdict::Fail(format!(
+                "brevet {}: {}",
+                mantle,
+                e, //
+            ));
+        }
     };
     if brevet.exit_code != 0 {
-        return rbtdre_Verdict::Fail(format!(
+        return rbtcee_Verdict::Fail(format!(
             "brevet {} exit {}\n{}",
-            mantle, brevet.exit_code, brevet.stderr
+            mantle,
+            brevet.exit_code,
+            brevet.stderr, //
         ));
     }
 
-    let label_don = format!("don-{}", mantle);
-    let don = match rbtdrk_invoke_admission_settled(ctx, RBTDGC_CHECK_MANTLE, &[mantle_token], dir, &label_don) {
+    let label_don = format!(
+        "don-{}",
+        mantle, //
+    );
+    let don = match rbtcgf_invoke_logged(
+        ctx,
+        RBTGEC_CHECK_MANTLE,
+        &[mantle_token],
+        &[],
+        dir,
+        &label_don,
+    ) {
         Ok(r) => r,
-        Err(e) => return rbtdre_Verdict::Fail(format!("don {}: {}", mantle, e)),
+        Err(e) => {
+            return rbtcee_Verdict::Fail(format!(
+                "don {}: {}",
+                mantle,
+                e, //
+            ));
+        }
     };
     if don.exit_code != 0 {
-        return rbtdre_Verdict::Fail(format!(
+        return rbtcee_Verdict::Fail(format!(
             "don {} exit {} — mantle not donnable or AR unreachable\n{}",
-            mantle, don.exit_code, don.stderr
+            mantle,
+            don.exit_code,
+            don.stderr, //
         ));
     }
-    rbtdre_Verdict::Pass
+    rbtcee_Verdict::Pass
 }
 
 /// Brevet + don the director mantle for the freehold subject.
-fn rbtdrk_brevet_don_director(dir: &Path) -> rbtdre_Verdict {
-    let probe = rbtdrb_Probe {
+fn rbtcgk_brevet_don_director(dir: &Path) -> rbtcee_Verdict {
+    let probe = rbtccp_Probe {
         name: "freehold depot moniker installed",
-        check: rbtdrk_probe_freehold_moniker,
+        check: rbtcgf_probe_freehold_moniker,
         remediation: "rerun the full freehold-establish fixture (ensure → avow → gird) first",
     };
-    if let Err(v) = rbtdrb_assert(&probe) {
+    if let Err(v) = rbtccp_assert(&probe) {
         return v;
     }
-    rbtdrc_with_ctx(|ctx| rbtdrk_brevet_don_impl(ctx, dir, RBTDGC_ACCOUNT_DIRECTOR, RBTDGC_MANTLE_DIRECTOR))
+    rbtccc_with_ctx(|ctx| {
+        rbtcgk_brevet_don_impl(ctx, dir, RBTGEC_ACCOUNT_DIRECTOR, RBTGEC_MANTLE_DIRECTOR)
+    })
 }
 
 /// Brevet + don the retriever mantle for the freehold subject.
-fn rbtdrk_brevet_don_retriever(dir: &Path) -> rbtdre_Verdict {
-    let probe = rbtdrb_Probe {
+fn rbtcgk_brevet_don_retriever(dir: &Path) -> rbtcee_Verdict {
+    let probe = rbtccp_Probe {
         name: "freehold depot moniker installed",
-        check: rbtdrk_probe_freehold_moniker,
+        check: rbtcgf_probe_freehold_moniker,
         remediation: "rerun the full freehold-establish fixture (ensure → avow → gird) first",
     };
-    if let Err(v) = rbtdrb_assert(&probe) {
+    if let Err(v) = rbtccp_assert(&probe) {
         return v;
     }
-    rbtdrc_with_ctx(|ctx| rbtdrk_brevet_don_impl(ctx, dir, RBTDGC_ACCOUNT_RETRIEVER, RBTDGC_MANTLE_RETRIEVER))
+    rbtccc_with_ctx(|ctx| {
+        rbtcgk_brevet_don_impl(ctx, dir, RBTGEC_ACCOUNT_RETRIEVER, RBTGEC_MANTLE_RETRIEVER)
+    })
 }
 
 // ── Section registry ─────────────────────────────────────────
 
-pub static RBTDRK_CASES_FREEHOLD_ESTABLISH: &[rbtdre_Case] = &[
-    case!(rbtdrk_freehold_ensure),
-    case!(rbtdrk_avow),
-    case!(rbtdrk_gird_governor),
-    case!(rbtdrk_brevet_don_director),
-    case!(rbtdrk_brevet_don_retriever),
-    case!(rbtdrk_depot_recognosce),
+pub static RBTCGK_CASES_FREEHOLD_ESTABLISH: &[rbtcee_Case] = &[
+    rbtcee_case!(rbtcgk_freehold_ensure),
+    rbtcee_case!(rbtcgk_avow),
+    rbtcee_case!(rbtcgk_gird_governor),
+    rbtcee_case!(rbtcgk_brevet_don_director),
+    rbtcee_case!(rbtcgk_brevet_don_retriever),
+    rbtcee_case!(rbtcgk_depot_recognosce), //
 ];
 
-pub static RBTDRK_FIXTURE_FREEHOLD_ESTABLISH: rbtdre_Fixture = rbtdre_Fixture {
-    name: RBTDRM_FIXTURE_FREEHOLD_ESTABLISH,
-    disposition: rbtdre_Disposition::StateProgressing,
+pub static RBTCGK_FIXTURE_FREEHOLD_ESTABLISH: rbtcee_Fixture = rbtcee_Fixture {
+    name: RBTCEM_FIXTURE_FREEHOLD_ESTABLISH,
+    disposition: rbtcee_Disposition::StateProgressing,
     setup: None,
     teardown: None,
-    cases: RBTDRK_CASES_FREEHOLD_ESTABLISH,
+    cases: RBTCGK_CASES_FREEHOLD_ESTABLISH,
     credless: false,
-    tariff: rbtdre_Tariff::UNCHECKED,
+    tariff: rbtcee_Tariff::RBTCEE_UNCHECKED,
 };
-const _: () = assert!(RBTDRK_FIXTURE_FREEHOLD_ESTABLISH.cases.len() == 6);
+const _: () = assert!(RBTCGK_FIXTURE_FREEHOLD_ESTABLISH.cases.len() == 6);
 
 // freehold-churn — the deliberate teardown of the freehold. Single case: rotate
 // the moniker off the live project, unmake it, confirm gone. Member of no suite —
 // operator-invoked, quota-reclaiming, never a suite passenger. This is the ONLY
 // fixture that destroys the standing freehold; the depot-lifecycle's tear-down
 // only reaches the fresh leasehold it minted (pick_next's max + 1).
-pub static RBTDRK_CASES_FREEHOLD_CHURN: &[rbtdre_Case] = &[
-    case!(rbtdrk_depot_churn),
-];
+pub static RBTCGK_CASES_FREEHOLD_CHURN: &[rbtcee_Case] = &[rbtcee_case!(rbtcgk_depot_churn)];
 
-pub static RBTDRK_FIXTURE_FREEHOLD_CHURN: rbtdre_Fixture = rbtdre_Fixture {
-    name: RBTDRM_FIXTURE_FREEHOLD_CHURN,
-    disposition: rbtdre_Disposition::Independent,
+pub static RBTCGK_FIXTURE_FREEHOLD_CHURN: rbtcee_Fixture = rbtcee_Fixture {
+    name: RBTCEM_FIXTURE_FREEHOLD_CHURN,
+    disposition: rbtcee_Disposition::Independent,
     setup: None,
     teardown: None,
-    cases: RBTDRK_CASES_FREEHOLD_CHURN,
+    cases: RBTCGK_CASES_FREEHOLD_CHURN,
     credless: false,
-    tariff: rbtdre_Tariff::UNCHECKED,
+    tariff: rbtcee_Tariff::RBTCEE_UNCHECKED,
 };
-const _: () = assert!(RBTDRK_FIXTURE_FREEHOLD_CHURN.cases.len() == 1);
+const _: () = assert!(RBTCGK_FIXTURE_FREEHOLD_CHURN.cases.len() == 1);

@@ -1,6 +1,7 @@
 #!/bin/bash
 #
 # Copyright 2026 Scale Invariant, Inc.
+# SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -29,8 +30,9 @@ ZRBHOCT_SOURCED=1
 #
 # Args:
 #   $1  z_moniker        — nameplate identity (e.g., ccyolo, tadmor)
-#   $2  z_sentry_vessel  — sentry vessel name (for image-exists probe)
-#   $3  z_bottle_vessel  — bottle vessel name (for image-exists probe)
+#   $2  z_sentry_vessel  — sentry vessel name (unread by the image probe: a
+#                          kludge ref carries no vessel)
+#   $3  z_bottle_vessel  — bottle vessel name (likewise unread by the probe)
 #   $4  z_nameplate_file — absolute path to the nameplate rbrn.env
 
 rbhoct_crucible_trunk() {
@@ -39,22 +41,38 @@ rbhoct_crucible_trunk() {
   local -r z_bottle_vessel="${3}"
   local -r z_nameplate_file="${4}"
 
-  buyy_cmd_yawp "RBRN_SENTRY_HALLMARK";   local -r z_code_sentry_field="${z_buym_yelp}"
-  buyy_cmd_yawp "RBRN_BOTTLE_HALLMARK";   local -r z_code_bottle_field="${z_buym_yelp}"
+  buym_cmd_yawp "RBRN_SENTRY_HALLMARK";   local -r z_code_sentry_field="${z_buym_yelp}"
+  buym_cmd_yawp "RBRN_BOTTLE_HALLMARK";   local -r z_code_bottle_field="${z_buym_yelp}"
 
   local z_nameplate_exists=0
-  test -f "${z_nameplate_file}" && z_nameplate_exists=1
+  test ! -f "${z_nameplate_file}" || z_nameplate_exists=1
 
   local z_sentry_hallmark=""
   local z_bottle_hallmark=""
   local z_sentry_hallmark_present=0
   local z_bottle_hallmark_present=0
   if test "${z_nameplate_exists}" = "1"; then
-    z_sentry_hallmark=$(zrbho_po_extract_capture "${z_nameplate_file}" "RBRN_SENTRY_HALLMARK") || z_sentry_hallmark=""
-    z_bottle_hallmark=$(zrbho_po_extract_capture "${z_nameplate_file}" "RBRN_BOTTLE_HALLMARK") || z_bottle_hallmark=""
-    test -n "${z_sentry_hallmark}" && z_sentry_hallmark_present=1
-    test -n "${z_bottle_hallmark}" && z_bottle_hallmark_present=1
+    local z_sentry_hallmark_status=0
+    z_sentry_hallmark=$(zrbho_po_extract_capture "${z_nameplate_file}" "RBRN_SENTRY_HALLMARK") || z_sentry_hallmark_status=$?
+    test "${z_sentry_hallmark_status}" -eq 0 || z_sentry_hallmark=""
+    local z_bottle_hallmark_status=0
+    z_bottle_hallmark=$(zrbho_po_extract_capture "${z_nameplate_file}" "RBRN_BOTTLE_HALLMARK") || z_bottle_hallmark_status=$?
+    test "${z_bottle_hallmark_status}" -eq 0 || z_bottle_hallmark=""
+    test -z "${z_sentry_hallmark}" || z_sentry_hallmark_present=1
+    test -z "${z_bottle_hallmark}" || z_bottle_hallmark_present=1
   fi
+
+  # The ref kludge writes carries no vessel, so the probe tells sentry from
+  # bottle by the nameplate's hallmark: an image in the kludge namespace tagged
+  # with that hallmark, composed as rbfk_kludge.sh composes it.
+  local z_sentry_kludge_ref=""
+  case "${z_sentry_hallmark}" in
+    "${RBGC_HALLMARK_PREFIX_KLUDGE}"?*) z_sentry_kludge_ref="${RBGC_KLUDGE_REGISTRY_ROOT}/${RBGC_GAR_CATEGORY_HALLMARKS}/${z_sentry_hallmark}/${RBGC_ARK_BASENAME_IMAGE}:${z_sentry_hallmark}" ;;
+  esac
+  local z_bottle_kludge_ref=""
+  case "${z_bottle_hallmark}" in
+    "${RBGC_HALLMARK_PREFIX_KLUDGE}"?*) z_bottle_kludge_ref="${RBGC_KLUDGE_REGISTRY_ROOT}/${RBGC_GAR_CATEGORY_HALLMARKS}/${z_bottle_hallmark}/${RBGC_ARK_BASENAME_IMAGE}:${z_bottle_hallmark}" ;;
+  esac
 
   local z_sentry_image_exists=0
   local z_bottle_image_exists=0
@@ -65,8 +83,9 @@ rbhoct_crucible_trunk() {
        > "${z_ct_images_out}" 2>"${z_ct_images_err}"; then
     while IFS= read -r z_line || test -n "${z_line}"; do
       case "${z_line}" in
-        *"${z_sentry_vessel}:k"[0-9]*) z_sentry_image_exists=1 ;;
-        *"${z_bottle_vessel}:k"[0-9]*) z_bottle_image_exists=1 ;;
+        "") ;;
+        "${z_sentry_kludge_ref}") z_sentry_image_exists=1 ;;
+        "${z_bottle_kludge_ref}") z_bottle_image_exists=1 ;;
       esac
     done < "${z_ct_images_out}"
   fi
@@ -76,7 +95,7 @@ rbhoct_crucible_trunk() {
   local -r z_ct_ps_err="${ZRBHO_DOCKER_STDERR_PREFIX}ct2_ps.txt"
   if docker ps --format "{{.Names}}" > "${z_ct_ps_out}" 2>"${z_ct_ps_err}"; then
     while IFS= read -r z_line || test -n "${z_line}"; do
-      case "${z_line}" in "${z_moniker}-bottle") z_crucible_charged=1; break ;; esac
+      case "${z_line}" in "${RBRR_RUNTIME_PREFIX}${z_moniker}-bottle") z_crucible_charged=1; break ;; esac
     done < "${z_ct_ps_out}"
   fi
 
@@ -99,7 +118,7 @@ rbhoct_crucible_trunk() {
   buh_e
   buh_code "   ${z_nameplate_file}"
   buh_e
-  buh_line "Each ${RBYC_KLUDGE} below builds a ${RBYC_VESSEL} AND drives the resulting"
+  buh_line "Each ${RBYC_KLUDGE} below builds a ${RBYC_VESSEL} AND mitres the resulting"
   buh_line "${RBYC_HALLMARK} into the ${z_moniker} ${RBYC_NAMEPLATE} — no copy/paste."
   buh_e
   buh_warn "${RBYC_KLUDGE} requires a clean git tree."
@@ -114,15 +133,15 @@ rbhoct_crucible_trunk() {
   buh_line "and dnsmasq to enforce network policy — only domains on the"
   buh_line "${RBYC_NAMEPLATE}'s allowlist are reachable from inside."
   buh_e
-  buh_line "Build it and drive the ${RBYC_HALLMARK} into the ${RBYC_NAMEPLATE}:"
+  buh_line "Build it and mitre the ${RBYC_HALLMARK} into the ${RBYC_NAMEPLATE}:"
   buh_e
   buh_tt  "   " "${RBZ_CRUCIBLE_KLUDGE_SENTRY}" "" " ${RBYC_HANDBOOK_NAMEPLATE_REF}"
   buh_e
 
   if test "${z_sentry_image_exists}" = "1"; then
-    buh_line "${RBYC_PROBE_YES}${RBYC_KLUDGE}-tagged ${RBYC_SENTRY} image found locally"
+    buh_line "${RBYC_PROBE_YES}${RBYC_KLUDGE}-tagged ${RBYC_SENTRY} image of the ${RBYC_NAMEPLATE}'s ${RBYC_HALLMARK} found locally"
   else
-    buh_line "${RBYC_PROBE_NO}No ${RBYC_KLUDGE}-tagged ${RBYC_SENTRY} image found"
+    buh_line "${RBYC_PROBE_NO}No ${RBYC_KLUDGE}-tagged image of the ${RBYC_NAMEPLATE}'s ${RBYC_SENTRY} ${RBYC_HALLMARK} found locally"
   fi
   if test "${z_sentry_hallmark_present}" = "1"; then
     buh_line "${RBYC_PROBE_YES}${z_code_sentry_field} = ${z_sentry_hallmark}"
@@ -144,16 +163,16 @@ rbhoct_crucible_trunk() {
   buh_step2 "${RBYC_KLUDGE} the ${RBYC_BOTTLE}"
   buh_e
   buh_line "The ${RBYC_BOTTLE} is the workload container — the unprivileged target"
-  buh_line "the ${RBYC_SENTRY} protects. Build it and drive the ${RBYC_HALLMARK}"
+  buh_line "the ${RBYC_SENTRY} protects. Build it and mitre the ${RBYC_HALLMARK}"
   buh_line "into the ${RBYC_NAMEPLATE}:"
   buh_e
   buh_tt  "   " "${RBZ_CRUCIBLE_KLUDGE_BOTTLE}" "" " ${RBYC_HANDBOOK_NAMEPLATE_REF}"
   buh_e
 
   if test "${z_bottle_image_exists}" = "1"; then
-    buh_line "${RBYC_PROBE_YES}${RBYC_KLUDGE}-tagged ${RBYC_BOTTLE} image found locally"
+    buh_line "${RBYC_PROBE_YES}${RBYC_KLUDGE}-tagged ${RBYC_BOTTLE} image of the ${RBYC_NAMEPLATE}'s ${RBYC_HALLMARK} found locally"
   else
-    buh_line "${RBYC_PROBE_NO}No ${RBYC_KLUDGE}-tagged ${RBYC_BOTTLE} image found"
+    buh_line "${RBYC_PROBE_NO}No ${RBYC_KLUDGE}-tagged image of the ${RBYC_NAMEPLATE}'s ${RBYC_BOTTLE} ${RBYC_HALLMARK} found locally"
   fi
   if test "${z_bottle_hallmark_present}" = "1"; then
     buh_line "${RBYC_PROBE_YES}${z_code_bottle_field} = ${z_bottle_hallmark}"

@@ -1,6 +1,7 @@
 #!/bin/bash
 #
 # Copyright 2026 Scale Invariant, Inc.
+# SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -22,11 +23,16 @@
 
 set -euo pipefail
 
-######################################################################
-# Yoke (rbfl_*)
+# The gate codes this module rejects with, from rb's generated constants. The
+# sourced file carries its own inclusion guard, so a sibling sourcing it costs
+# nothing.
+source "${BASH_SOURCE[0]%/*}/rbcg_breviary.sh" || buc_die_now "Failed to source rbcg_breviary.sh"
 
-rbfl_yoke() {
-  zrbfl_sentinel
+######################################################################
+# Yoke (rbfly_*)
+
+rbfly_yoke() {
+  zrbfl0_sentinel
 
   local -r z_express="${BUZ_FOLIO:-}"
 
@@ -35,14 +41,16 @@ rbfl_yoke() {
   buc_doc_shown || return 0
 
   # Relay-then-read (RBr_3e7): forward the chain baton before any read or failure point.
-  buf_relay || buc_die "Failed to relay chained facts"
+  buf_relay || buc_die_now "Failed to relay chained facts"
 
   # Resolve the reliquary touchmark express-or-chain: an express argument wins;
   # absent, fall back to the touchmark a conclave handed forward through the
   # depth-1 chain.
   local z_stamp=""
-  z_stamp=$(buf_elect_fact_capture "${z_express}" "${RBF_FACT_LODE_TOUCHMARK}") \
-    || buc_reject "${BUBC_band_chain}" "No reliquary touchmark — pass one (param1) or run a reliquary conclave immediately before yoke"
+  local z_stamp_status=0
+  z_stamp=$(buf_elect_fact_capture "${z_express}" "${RBF_FACT_LODE_TOUCHMARK}") || z_stamp_status=$?
+  test "${z_stamp_status}" -eq 0 \
+    || buc_reject "${RBCG_CHAIN_DENTIL}" "No reliquary touchmark — pass one (param1) or run a reliquary conclave immediately before yoke"
 
   # Assert the touchmark is a reliquary kind up front by decoding its kind-letter
   # prefix. yoke validates existence against GAR below but never asserted KIND, so
@@ -50,30 +58,32 @@ rbfl_yoke() {
   # is the express-path kind gate (a bare touchmark), distinct from the chaining
   # channel's own brand fact that the conjure election reads.
   local z_kind=""
-  z_kind=$(zrbld_decode_touchmark_kind_capture "${z_stamp}") \
-    || buc_reject "${BUBC_band_chain}" "Touchmark '${z_stamp}' has no recognizable Lode kind prefix"
+  local z_kind_status=0
+  z_kind=$(zrbldk_decode_touchmark_kind_capture "${z_stamp}") || z_kind_status=$?
+  test "${z_kind_status}" -eq 0 \
+    || buc_reject "${RBCG_CHAIN_DENTIL}" "Touchmark '${z_stamp}' has no recognizable Lode kind prefix"
   test "${z_kind}" = "${RBGC_LODE_KIND_RELIQUARY}" \
-    || buc_reject "${BUBC_band_chain}" "Touchmark '${z_stamp}' is kind '${z_kind}', not a reliquary — yoke requires a reliquary Lode (run a reliquary conclave)"
+    || buc_reject "${RBCG_CHAIN_DENTIL}" "Touchmark '${z_stamp}' is kind '${z_kind}', not a reliquary — yoke requires a reliquary Lode (run a reliquary conclave)"
 
   buc_step "Authenticating as Director"
-  local z_token=""
-  z_token=$(rba_token_capture "${RBCC_mantle_director}") \
-    || buc_die "Failed to get Director OAuth token"
+  local zSECRET_token=""
+  zSECRET_token=$(rbau_token_capture "${RBCC_mantle_director}") \
+    || rbau_don_die "${RBCC_mantle_director}"
 
   buc_step "Validating reliquary Lode: ${z_stamp}"
   local -r z_pkg="${RBGL_LODES_ROOT}/${z_stamp}"
   local -r z_pkg_encoded="${z_pkg//\//%2F}"
-  local -r z_tags_url="${ZRBFC_GAR_API_BASE}/${ZRBFC_GAR_PACKAGE_BASE}/packages/${z_pkg_encoded}/tags?pageSize=1000"
+  local -r z_tags_url="${ZRBFC0_GAR_API_BASE}/${ZRBFC0_GAR_PACKAGE_BASE}/packages/${z_pkg_encoded}/tags?pageSize=1000"
   local -r z_list_infix="rbfl_yoke_list"
 
-  rbuh_json "GET" "${z_tags_url}" "${z_token}" "${z_list_infix}"
+  rbuh_json "GET" "${z_tags_url}" "${zSECRET_token}" "${z_list_infix}"
   rbuh_require_ok "List conclave Lode tags" "${z_list_infix}"
 
   local -r z_resp_file="${ZRBUH_PREFIX}${z_list_infix}${ZRBUH_POSTFIX_JSON}"
   local -r z_present_file="${BURD_TEMP_DIR}/rbfl_yoke_present.txt"
 
   jq -r '.tags[]?.name | sub(".*/tags/"; "")' "${z_resp_file}" > "${z_present_file}" \
-    || buc_die "Failed to extract conclave Lode member tags"
+    || buc_die_now "Failed to extract conclave Lode member tags"
 
   local z_present=()
   local z_line=""
@@ -91,6 +101,7 @@ rbfl_yoke() {
     "${RBGC_LODE_TAG_SPRUE}${RBGC_RELIQUARY_TOOL_ALPINE}"
     "${RBGC_LODE_TAG_SPRUE}${RBGC_RELIQUARY_TOOL_SYFT}"
     "${RBGC_LODE_TAG_SPRUE}${RBGC_RELIQUARY_TOOL_BINFMT}"
+    "${RBGC_LODE_TAG_SPRUE}${RBGC_RELIQUARY_TOOL_BUILDKIT}"
     "${RBGC_LODE_TAG_SPRUE}${RBGC_RELIQUARY_TOOL_GCRANE}"
   )
 
@@ -100,7 +111,7 @@ rbfl_yoke() {
     local z_found=0
     local z_i=""
     for z_i in "${!z_present[@]}"; do
-      test "${z_present[$z_i]}" = "${z_tool}" || continue
+      test "${z_present[${z_i}]}" = "${z_tool}" || continue
       z_found=1
       break
     done
@@ -118,9 +129,9 @@ rbfl_yoke() {
 
   # Render the conclave-tabtarget hint from its colophon home (RBZ_CONCLAVE_RELIQUARY)
   # via the tt yawp — never a hardcoded tt/<colophon>.<frontispiece>.sh literal, which
-  # rots on rename. buc_die resolves the diastema-wrapped yelp through buyf_format_yawp.
-  buyy_tt_yawp "${RBZ_CONCLAVE_RELIQUARY}"; local -r z_conclave_tt="${z_buym_yelp}"
-  test -z "${z_missing}" || buc_die "Reliquary Lode '${z_stamp}' incomplete in Depot — expected ${#z_expected[@]} tool member tags on ${z_pkg}; missing: ${z_missing}. Re-run ${z_conclave_tt} to capture a fresh reliquary Lode, or verify the touchmark spelling."
+  # rots on rename. buc_die_now resolves the diastema-wrapped yelp through buym_format_yawp.
+  buym_tt_yawp "${RBZ_CONCLAVE_RELIQUARY}"; local -r z_conclave_tt="${z_buym_yelp}"
+  test -z "${z_missing}" || buc_die_now "Reliquary Lode '${z_stamp}' incomplete in Depot — expected ${#z_expected[@]} tool member tags on ${z_pkg}; missing: ${z_missing}. Re-run ${z_conclave_tt} to capture a fresh reliquary Lode, or verify the touchmark spelling."
   buc_info "Reliquary Lode valid — all ${#z_expected[@]} tool member tags present (${z_roster})"
 
   buc_step "Yoking ${z_stamp} into all vessels under ${RBRR_VESSEL_DIR}"
@@ -149,19 +160,19 @@ rbfl_yoke() {
 
     z_tmp_file="${BURD_TEMP_DIR}/rbfl_yoke_${z_sigil}_${RBCC_rbrv_file}.new"
     : > "${z_tmp_file}" \
-      || buc_die "Failed to create ${z_tmp_file} (yoking ${z_sigil}; already wrote: ${z_written[*]:-(none)})"
+      || buc_die_now "Failed to create ${z_tmp_file} (yoking ${z_sigil}; already wrote: ${z_written[*]:-(none)})"
 
     z_wrote=0
     for z_j in "${!z_rbrv_lines[@]}"; do
-      case "${z_rbrv_lines[$z_j]}" in
+      case "${z_rbrv_lines[${z_j}]}" in
         RBRV_RELIQUARY=*)
           printf 'RBRV_RELIQUARY=%s\n' "${z_stamp}" >> "${z_tmp_file}" \
-            || buc_die "Failed to write RBRV_RELIQUARY for ${z_sigil} (already wrote: ${z_written[*]:-(none)})"
+            || buc_die_now "Failed to write RBRV_RELIQUARY for ${z_sigil} (already wrote: ${z_written[*]:-(none)})"
           z_wrote=1
           ;;
         *)
-          printf '%s\n' "${z_rbrv_lines[$z_j]}" >> "${z_tmp_file}" \
-            || buc_die "Failed to write line for ${z_sigil} (already wrote: ${z_written[*]:-(none)})"
+          printf '%s\n' "${z_rbrv_lines[${z_j}]}" >> "${z_tmp_file}" \
+            || buc_die_now "Failed to write line for ${z_sigil} (already wrote: ${z_written[*]:-(none)})"
           ;;
       esac
     done
@@ -169,18 +180,18 @@ rbfl_yoke() {
     case "${z_wrote}" in
       1) ;;
       *) printf '\n# Tool Image Reliquary\nRBRV_RELIQUARY=%s\n' "${z_stamp}" >> "${z_tmp_file}" \
-           || buc_die "Failed to append RBRV_RELIQUARY for ${z_sigil} (already wrote: ${z_written[*]:-(none)})" ;;
+           || buc_die_now "Failed to append RBRV_RELIQUARY for ${z_sigil} (already wrote: ${z_written[*]:-(none)})" ;;
     esac
 
     mv "${z_tmp_file}" "${z_rbrv_file}" \
-      || buc_die "Failed to finalize ${z_rbrv_file} (yoking ${z_sigil}; already wrote: ${z_written[*]:-(none)})"
+      || buc_die_now "Failed to finalize ${z_rbrv_file} (yoking ${z_sigil}; already wrote: ${z_written[*]:-(none)})"
 
     z_written+=("${z_sigil}")
     buc_log_args "Yoked ${z_sigil}"
   done
 
   test "${#z_written[@]}" -gt 0 \
-    || buc_die "No vessels found under ${RBRR_VESSEL_DIR} — nothing yoked"
+    || buc_die_now "No vessels found under ${RBRR_VESSEL_DIR} — nothing yoked"
 
   buc_success "Yoked ${#z_written[@]} vessel(s) to reliquary ${z_stamp}"
   buc_info "Vessels: ${z_written[*]}"
