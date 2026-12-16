@@ -25,7 +25,7 @@ Windows host support works and is exercised in testing, but is not yet part of t
 
 **Project page**: [scaleinv.github.io/recipebottle](https://scaleinv.github.io/recipebottle)
 
-<p align="center"><img src="diagrams/rbm-abstract-drawio.svg" alt="Recipe Bottle architecture diagram" width="720"></p>
+<p align="center"><img src="diagrams/rbm0/rbm-abstract-drawio.svg" alt="Recipe Bottle architecture diagram" width="720"></p>
 
 ## Environment
 
@@ -505,7 +505,7 @@ The annotated tree below maps its files to the concepts defined above.
 | `        ├── rbev_bottle_ccyolo/` | [Conjure](#Conjure): [ccyolo](#ccyolo) Claude Code sandbox |
 | `        │   ├── build-context/` | Dockerfile + entrypoint: Claude Code + SSH entry |
 | `        │   └── rbrv.env` | [RBRV](#RBRV): [conjure](#Conjure) mode |
-| `        ├── common-ifrit-context/` | Shared [ifrit](#Ifrit) build context (tether + airgap variants) |
+| `        ├── rbti0/` | Shared [ifrit](#Ifrit) build context (tether + airgap variants) |
 | `        │   ├── Dockerfile.tether` | Rust binary + network attack tools (tether build) |
 | `        │   ├── Dockerfile.airgap` | Same image built `FROM` the forge's [hallmark](#Hallmark) in the [depot](#Depot) ([airgap](#Airgap) build) |
 | `        │   ├── Cargo.toml` | Ifrit crate manifest |

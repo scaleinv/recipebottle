@@ -25,7 +25,7 @@ Suppressions and the inline-directive policy live in `Tools/buk/busc_shellcheckr
 Two committed files are **regenerated from the zipper registry** (`rbz_zipper.sh` → `rbz_generate_consts` / `rbz_generate_context`) by the theurge build — `tt/rbw-tb.Build.sh`, and the build step inside `tt/rbw-ts.*`.
 Change the **zipper**, then build; never hand-edit these:
 
-- `Tools/rbk/rbtd/src/rbtdgc_consts.rs` — theurge colophon constants (`RBTGEC_*`).
+- `Tools/rbk/rbt0/src/rbtgec_consts.rs` — theurge colophon constants (`RBTGEC_*`).
 - `Tools/rbk/rbai0/rbaie_tabtarget.md` — the tabtarget Command Reference.
 
 Both carry a "Do not edit — regenerate via the build" header.

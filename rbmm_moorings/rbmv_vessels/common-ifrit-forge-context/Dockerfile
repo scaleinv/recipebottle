@@ -6,7 +6,7 @@
 # the airgap build nothing to install or fetch — only project source compiles.
 #
 # Build context: rbmv_vessels/common-ifrit-forge-context/
-# Cargo.toml + Cargo.lock must stay in sync with common-ifrit-context/.
+# Cargo.toml + Cargo.lock must stay in sync with rbti0/.
 
 ARG RBF_IMAGE_1
 FROM ${RBF_IMAGE_1}

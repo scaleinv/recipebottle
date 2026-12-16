@@ -7,8 +7,8 @@ This is Recipe Bottle's internal test infrastructure only — Recipe Bottle does
 
 Two Rust binaries with completely different roles and build targets:
 
-- **Theurge** (`Tools/rbk/rbtd/`) — test orchestrator, runs on the **host** (macOS/Linux). Charges a crucible (sentry + pentacle + bottle containers), invokes attacks, observes results, produces verdicts. Built via `tt/rbw-tb.Build.sh`.
-- **Ifrit** (`rbmv_vessels/common-ifrit-context/`) — attack binary, runs **inside the bottle container**. Probes network security boundaries from the attacker's perspective. Source lives in the shared build context consumed by `rbev_bottle_ifrit_tether` and `rbev_bottle_ifrit_airgap`. Built inside the Docker image during `docker build` — there is no host-side compilation, no cross-compile, no `cargo check` on macOS. The Dockerfile IS the build system.
+- **Theurge** (`Tools/rbk/rbt0/`) — test orchestrator, runs on the **host** (macOS/Linux). Charges a crucible (sentry + pentacle + bottle containers), invokes attacks, observes results, produces verdicts. Built via `tt/rbw-tb.Build.sh`.
+- **Ifrit** (`rbmv_vessels/rbti0/`) — attack binary, runs **inside the bottle container**. Probes network security boundaries from the attacker's perspective. Source lives in the shared build context consumed by `rbev_bottle_ifrit_tether` and `rbev_bottle_ifrit_airgap`. Built inside the Docker image during `docker build` — there is no host-side compilation, no cross-compile, no `cargo check` on macOS. The Dockerfile IS the build system.
 
 **Coordinated tests** are the distinctive capability: theurge simultaneously observes from outside (via sentry writ/fiat commands) while ifrit attacks from inside.
 Neither binary alone can do this.
@@ -16,7 +16,7 @@ Neither binary alone can do this.
 ### Suites
 
 A suite runs with `tt/rbw-ts.TestSuite.<suite>.sh`.
-Which fixtures each suite holds is the `RBTCEA_SUITES` registry in `Tools/rbk/rbtd/src/rbtdra_almanac.rs`, the one authority, so the tables below say what each suite reaches and what it needs, never its member list.
+Which fixtures each suite holds is the `RBTCEA_SUITES` registry in `Tools/rbk/rbt0/src/rbtcea_almanac.rs`, the one authority, so the tables below say what each suite reaches and what it needs, never its member list.
 
 The dependency-tiered suites:
 
@@ -73,7 +73,7 @@ The full suite is always the last step, never the first.
 
 #### Full run (charge + all cases + quench in one command)
 
-1. Edit ifrit source (`rbmm_moorings/rbmv_vessels/common-ifrit-context/src/`) or theurge source (`Tools/rbk/rbtd/src/`)
+1. Edit ifrit source (`rbmm_moorings/rbmv_vessels/rbti0/src/`) or theurge source (`Tools/rbk/rbt0/src/`)
 2. Run the full tadmor fixture:
    ```
    tt/rbw-tf.FixtureRun.sh tadmor
@@ -127,7 +127,7 @@ Once all tests pass with the kludge hallmark, ordain for a production-grade Clou
 
 ### Test Cases
 
-Bottle/sentry security cases — shared verbatim by the `tadmor` and `moriah` fixtures (`RBTCCC_CASES_SECURITY` in `rbtdrc_crucible.rs`).
+Bottle/sentry security cases — shared verbatim by the `tadmor` and `moriah` fixtures (`RBTCCC_CASES_SECURITY` in `rbtccc_crucible.rs`).
 The two fixtures differ only in provenance: tadmor runs against a locally-kludged bottle, moriah against the cloud-built airgap bottle.
 Runtime semantics are identical.
 
@@ -152,12 +152,12 @@ Rules for authoring a reveille-tier case:
 
 - **A reveille case may invoke any tabtarget freely** — if its chain reaches a token mint, the run dies with the credless band code instead of spending money or mutating the depot. The proof case is `rbtchf_rs_credless_guard_mint_refusal` (regime-smoke).
 - **Fast cases carry no tweaks of their own.** The BURE tweak slot belongs to the guard in the reveille tier (one tweak at a time, and the suite reserves the slot); `rbtcei_invoke*` fails loud if a guarded case supplies `BURE_TWEAK_NAME`. A case that needs a test seam has self-identified as not belonging in reveille — home it in a higher tier.
-- **A new reveille fixture must set `credless: true`** and join the reveille base `RBTCEA_REVEILLE_BASE` and every suite that carries that base in `RBTCEA_SUITES`, both in `rbtdra_almanac.rs`, where a compile-time guard holds each reveille-bearing suite to the base; fixtures in higher tiers set `credless: false`.
+- **A new reveille fixture must set `credless: true`** and join the reveille base `RBTCEA_REVEILLE_BASE` and every suite that carries that base in `RBTCEA_SUITES`, both in `rbtcea_almanac.rs`, where a compile-time guard holds each reveille-bearing suite to the base; fixtures in higher tiers set `credless: false`.
 
 ### Fixture Config-Evolution Console
 
 A fixture that walks an onboarding or freehold track *evolves* the tracked config it tests — `mitring` hallmarks into nameplates, electing vessel anchors, setting regime fields — and commits each step so the next sees a clean tree.
-Those write-side actions are a named cohort homed in `rbtdre_engine.rs` (the "Fixture config-evolution console"), beside the read-side `rbtcee_tree_clean`.
+Those write-side actions are a named cohort homed in `rbtcee_engine.rs` (the "Fixture config-evolution console"), beside the read-side `rbtcee_tree_clean`.
 **When a fixture commits config, it goes through the console — never an ad-hoc `git add`/`git commit`.**
 `rbtcee_tree_clean` itself refuses every drive on a dirty tree, a single fixture and a suite alike, and each refusal names the commit as the remedy.
 
@@ -180,21 +180,21 @@ It shares one validated core (`rbtcee_config_set_field`) with the vessel-env wri
 Temp-vessel cases that construct known bytes need no zero call.
 
 **A second home outside the console.**
-The same field rewrite also stands in `rbtcgf_replace_env_fields`, the regime multi-field rewrite in `rbtdrk_freehold.rs`; fold it onto `rbtcee_config_set_field` when next in that code.
+The same field rewrite also stands in `rbtcgf_replace_env_fields`, the regime multi-field rewrite in `rbtcgf_freehold.rs`; fold it onto `rbtcee_config_set_field` when next in that code.
 A nameplate's hallmark is written by the real `rbw-nm` `mitre` tabtarget, whose one home is `rbrn_mitre`.
 New fixture state-mutation helpers land in the console; they do not re-grow per module.
 
 ### Adding a New Test
 
 **New ifrit attack** (simple probe, single command):
-1. Add constant, enum variant, `from_selector`/`selector`/`all_selectors` entries in `rbida_attacks.rs`
+1. Add constant, enum variant, `from_selector`/`selector`/`all_selectors` entries in `rbtica_attacks.rs`
 2. Add dispatch arm in `rbtica_run()`
 3. Add theurge case function calling `rbtccc_invoke_ifrit(ctx, "selector-name", dir)`
 4. Register in `RBTCCC_CASES_SECURITY` (or the relevant fixture's case array)
 
 **New ifrit sortie** (complex multi-step attack):
-1. Add `pub fn sortie_name()` in `rbida_sorties.rs`
-2. Add constant, enum variant, and dispatch in `rbida_attacks.rs` (same as above)
+1. Add `pub fn sortie_name()` in `rbtics_sorties.rs`
+2. Add constant, enum variant, and dispatch in `rbtica_attacks.rs` (same as above)
 3. Add theurge case — sorties may need coordinated observation (writ/fiat before/after)
 4. Register in `RBTCCC_CASES_SECURITY` (or the relevant fixture's case array)
 

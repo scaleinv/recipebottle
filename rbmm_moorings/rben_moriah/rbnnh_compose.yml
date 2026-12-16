@@ -19,5 +19,5 @@ services:
     cap_add:
       - NET_RAW
     volumes:
-      - ../Tools/rbk/rbtid:${RBRR_BOTTLE_WORKSPACE}:rw
+      - ../Tools/rbk/rbti0:${RBRR_BOTTLE_WORKSPACE}:rw
       - ../:${RBRR_BOTTLE_WORKSPACE}/project:ro
